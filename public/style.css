@@ -172,3 +172,7 @@ body{background:radial-gradient(ellipse at 75% -15%,#263d55 0,transparent 34%),#
 .upgrade-wheel-center .target-emoji{display:grid;place-items:center;min-height:84px;font-size:0}
 .preview-gift-art{width:42px;height:42px;flex:0 0 42px;object-fit:contain;border-radius:9px;background:#171923}
 .upgrade-selection button b{flex:1}
+
+/* Continuous pointer rotation during server roll, followed by a smooth landing */
+.upgrade-spinning .upgrade-roulette-orbit.is-looping{opacity:1;animation:upgradeOrbitContinuous 1.15s linear infinite!important}
+@keyframes upgradeOrbitContinuous{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
