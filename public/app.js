@@ -1,4 +1,4 @@
-let data=null,selectedId=null,activeMines=false,minePicks=[];
+let data=null,selectedId=null,selectedTargetId=null,activeMines=false,minePicks=[],upgradeSort="popular";
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n||0).toLocaleString("ru-RU");
 function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove("show"),2600)}
@@ -10,16 +10,79 @@ const mobilePages=[["home","Главная"],["cases","Кейсы"],["upgrade","
 $("mobile-nav").innerHTML=mobilePages.map(([id,label])=>'<button data-page="'+id+'" onclick="showPage(\''+id+'\')">'+label+'</button>').join("");
 function render(){if(!data)return;renderProfileCard(data.profile||{});$("balance").textContent=fmt(data.balance)+" ◈";$("home-balance").textContent=fmt(data.balance)+" ◈";$("home-items").textContent=fmt(data.inventory.length);$("home-games").textContent=fmt(data.stats?.totalGames||0);$("home-level").textContent=String(data.stats?.vipLevel||1).padStart(2,"0");$("inventory-count").textContent=data.inventory.length;$("inventory-total").textContent=data.inventory.length;$("stat-items").textContent=data.inventory.length;$("seed-hash").textContent=data.serverSeedHash||"—";renderItems();renderCases();renderHistory();renderTargets();renderProfileStats();if(data.mines){$("mines-result").textContent="Раунд идёт · безопасных клеток: "+data.mines.picks.length+" · множитель ×"+data.mines.multiplier.toFixed(2);$("mines-multiplier").textContent="МНОЖИТЕЛЬ ×"+data.mines.multiplier.toFixed(2);$("mines-cashout").disabled=data.mines.picks.length===0;$("potential-win").textContent=fmt(Math.floor(data.mines.bet*data.mines.multiplier))+" ◈"}else{$("mines-cashout").disabled=true;$("mines-multiplier").textContent="МНОЖИТЕЛЬ ×1.00";$("potential-win").textContent="—"}}
 function giftCard(item,selectable=false){const selected=selectedId===item.instanceId;return '<div class="gift-card '+(selected?"selected":"")+'" '+(selectable?'onclick="selectItem(\''+item.instanceId+'\')"':'')+'><div class="gift-emoji">'+item.emoji+'</div><b>'+item.name+'</b><small>'+item.collection+'</small><div class="gift-value">'+fmt(item.value)+' ◈</div></div>'}
-function renderItems(){$("inventory-grid").innerHTML=data.inventory.length?data.inventory.map(x=>'<div>'+giftCard(x)+'<button class="sell-button" data-id="'+x.instanceId+'" onclick="sellItem(this.dataset.id)">Продать за '+fmt(Math.floor(x.value*.8))+' ◈</button></div>').join(""):'<div class="info-note">Инвентарь пока пуст. Открой кейс, чтобы получить первый подарок.</div>';$("upgrade-items").innerHTML=data.inventory.length?data.inventory.map(x=>giftCard(x,true)).join(""):'<div class="info-note">Пока нет подарков для апгрейда. Перейди в каталог кейсов.</div>'}
-function caseCard(c){return '<article class="case-card"><div class="case-visual">'+c.emoji+'</div><h3>'+c.name+'</h3><p>Открой кейс и получи один из цифровых подарков коллекции.</p><div class="case-drops">'+c.drops.map(d=>d.name+' · '+d.chance+'%').join(' &nbsp;•&nbsp; ')+'</div><div class="case-bottom"><span class="case-price">'+fmt(c.price)+' ◈</span><button class="btn btn-primary" onclick="openCase(\''+c.id+'\')">Открыть →</button></div></article>'}
-function renderCases(){$("cases-grid").innerHTML=data.cases.map(caseCard).join("");$("home-cases").innerHTML=data.cases.slice(0,3).map(caseCard).join("")}
-async function openCase(id){try{const result=await api("/api/cases/open",{caseId:id,count:1});data=result;render();const win=result.wins?.[0];toast(win?"Выпало: "+win.emoji+" "+win.name:"Кейс открыт")}catch(e){toast(e.message)}}
-async function sellItem(id){try{const result=await api("/api/inventory/sell",{itemId:id});data=result;if(selectedId===id){selectedId=null;$("selected-item").innerHTML='<span class="empty-icon">◇</span><b>Выбери предмет ниже</b><small>Сначала нужен подарок в инвентаре</small>'}render();toast("Предмет продан · +"+fmt(result.payout)+" ◈")}catch(e){toast(e.message)}}
-function renderTargets(){const select=$("target-gift");if(!select)return;const current=select.value;select.innerHTML='<option value="">Выбери подарок</option>'+data.gifts.map(g=>'<option value="'+g.id+'">'+g.emoji+' '+g.name+' · '+fmt(g.value)+' ◈</option>').join("");if(data.gifts.some(g=>g.id===current))select.value=current;updateChance()}
-function selectItem(id){selectedId=id;const item=data.inventory.find(x=>x.instanceId===id);$("selected-item").innerHTML=item?'<div style="font-size:38px">'+item.emoji+'</div><b>'+item.name+'</b><small>'+fmt(item.value)+' ◈</small>':'<b>Выбери предмет</b>';updateChance();renderItems()}
-function updateChance(){if(!data)return;const item=data.inventory.find(x=>x.instanceId===selectedId);const target=data.gifts.find(x=>x.id===$("target-gift").value);const chance=item&&target&&target.value>item.value?Math.min(.95,item.value/target.value*.96):0;$("chance").textContent=chance?(chance*100).toFixed(2)+"%":"—";$("chance-meter").style.width=(chance*100)+"%";$("upgrade-btn").disabled=!(item&&target&&target.value>item.value)}
-$("target-gift").addEventListener("change",updateChance);
-$("upgrade-btn").onclick=async()=>{try{const result=await api("/api/upgrade",{itemId:selectedId,targetGiftId:$("target-gift").value});data=result;selectedId=null;$("selected-item").innerHTML='<span class="empty-icon">◇</span><b>Выбери предмет ниже</b><small>Сначала нужен подарок в инвентаре</small>';render();toast(result.won?"Апгрейд успешен · "+result.prize.name:"Апгрейд не прошёл · предмет потерян")}catch(e){toast(e.message)}};
+function renderItems(){
+  $("inventory-grid").innerHTML=data.inventory.length?data.inventory.map(x=>'<div>'+giftCard(x)+'<button class="sell-button" data-id="'+x.instanceId+'" onclick="sellItem(this.dataset.id)">Продать за '+fmt(Math.floor(x.value*.8))+' ◈</button></div>').join(""):'<div class="info-note">Инвентарь пока пуст. Открой кейс, чтобы получить первый подарок.</div>';
+  const query=($("upgrade-inventory-search")?.value||"").trim().toLowerCase();
+  const items=data.inventory.filter(x=>(x.name+" "+x.collection).toLowerCase().includes(query));
+  $("upgrade-items").innerHTML=items.length?items.map(x=>giftCard(x,true)).join(""):'<div class="info-note">Нет подходящих предметов. Открой кейс или измени поиск.</div>';
+  $("upgrade-inventory-count").textContent=data.inventory.length+" предметов";
+}
+function renderTargets(){
+  const select=$("target-gift");if(!select)return;
+  const current=selectedTargetId||select.value;
+  select.innerHTML='<option value="">Выбери подарок</option>'+data.gifts.map(g=>'<option value="'+g.id+'">'+g.emoji+' '+g.name+' · '+fmt(g.value)+' ◈</option>').join("");
+  if(data.gifts.some(g=>g.id===current)){select.value=current;selectedTargetId=current;}else{select.value="";selectedTargetId=null;}
+  renderTargetCards();updateChance();
+}
+function renderTargetCards(){
+  const source=data.inventory.find(x=>x.instanceId===selectedId);
+  const query=($("upgrade-target-search")?.value||"").trim().toLowerCase();
+  let gifts=data.gifts.filter(g=>(!source||(g.value>source.value&&g.value/source.value>=1.05&&g.value/source.value<=50))&&(g.name+" "+g.collection).toLowerCase().includes(query));
+  if(upgradeSort==="cheap")gifts.sort((a,b)=>a.value-b.value);
+  else if(upgradeSort==="expensive")gifts.sort((a,b)=>b.value-a.value);
+  else gifts.sort((a,b)=>b.value-a.value);
+  $("upgrade-targets").innerHTML=gifts.length?gifts.map(g=>'<button class="gift-card target-card '+(selectedTargetId===g.id?"selected":"")+'" onclick="selectTarget(\''+g.id+'\')"><div class="gift-emoji">'+g.emoji+'</div><b>'+g.name+'</b><small>'+g.collection+'</small><div class="gift-value">'+fmt(g.value)+' ◈</div><span class="target-select-mark">✓</span></button>').join(""):'<div class="info-note">Нет целей под выбранную ставку. Выбери другой предмет.</div>';
+}
+function selectTarget(id){
+  selectedTargetId=id;$("target-gift").value=id;
+  const target=data.gifts.find(g=>g.id===id);
+  if(target){$("target-emoji").textContent=target.emoji;$("target-name").textContent=target.name;$("target-value").textContent=fmt(target.value)+" ◈";}
+  renderTargetCards();updateChance();
+}
+function selectItem(id){
+  selectedId=id;const item=data.inventory.find(x=>x.instanceId===id);
+  $("selected-item").innerHTML=item?'<div class="selected-gift-emoji">'+item.emoji+'</div><b>'+item.name+'</b><strong>'+fmt(item.value)+' ◈</strong><small>Предмет для ставки</small>':'<b>Выбери предмет</b>';
+  selectedTargetId=null;$("target-gift").value="";$("target-emoji").textContent="💎";$("target-name").textContent="Выбери цель";$("target-value").textContent="—";
+  updateChance();renderItems();renderTargetCards();
+}
+function updateChance(){
+  if(!data)return;
+  const item=data.inventory.find(x=>x.instanceId===selectedId),target=data.gifts.find(x=>x.id===$("target-gift").value);
+  const multiplier=item&&target?target.value/item.value:0;
+  const chance=item&&target&&multiplier>=1.05&&multiplier<=50?Math.min(.95,(item.value/target.value)*.96):0;
+  $("chance").textContent=chance?(chance*100).toFixed(2)+"%":"—";
+  $("chance-meter").style.width=(chance*100)+"%";
+  $("upgrade-multiplier").textContent=multiplier? "×"+multiplier.toFixed(2):"—";
+  $("upgrade-btn").disabled=!(item&&target&&chance>0);
+  renderTargetCardsIfNeeded();
+}
+function renderTargetCardsIfNeeded(){/* cards are refreshed on selection and search to avoid layout jumps */}
+$("target-gift").addEventListener("change",()=>{selectedTargetId=$("target-gift").value||null;const t=data.gifts.find(g=>g.id===selectedTargetId);if(t){$("target-emoji").textContent=t.emoji;$("target-name").textContent=t.name;$("target-value").textContent=fmt(t.value)+" ◈";}updateChance();renderTargetCards()});
+$("upgrade-inventory-search").addEventListener("input",renderItems);
+$("upgrade-target-search").addEventListener("input",renderTargetCards);
+document.querySelectorAll(".upgrade-sort button").forEach(button=>button.addEventListener("click",()=>{upgradeSort=button.dataset.sort;document.querySelectorAll(".upgrade-sort button").forEach(x=>x.classList.toggle("selected",x===button));renderTargetCards()}));
+function closeUpgradeResult(){$("upgrade-result").hidden=true}
+$("upgrade-result-close").onclick=closeUpgradeResult;$("upgrade-result-ok").onclick=closeUpgradeResult;
+$("upgrade-btn").onclick=async()=>{
+  const btn=$("upgrade-btn"),item=data.inventory.find(x=>x.instanceId===selectedId),target=data.gifts.find(x=>x.id===$("target-gift").value);
+  if(!item||!target)return;
+  const sourceName=item.name,sourceEmoji=item.emoji,sourceValue=item.value,shownChance=$("chance").textContent,shownMultiplier=$("upgrade-multiplier").textContent;
+  btn.disabled=true;btn.classList.add("is-rolling");btn.innerHTML='<span>Ищем результат…</span><b>✦</b>';$("upgrade-orb").classList.add("is-spinning");
+  try{
+    await new Promise(resolve=>setTimeout(resolve,950));
+    const result=await api("/api/upgrade",{itemId:selectedId,targetGiftId:target.id});
+    data=result;selectedId=null;selectedTargetId=null;
+    $("selected-item").innerHTML='<span class="empty-icon">◇</span><b>Выбери предмет ниже</b><small>Предмет будет использован в ставке</small>';
+    $("target-emoji").textContent="💎";$("target-name").textContent="Выбери цель";$("target-value").textContent="—";
+    render();
+    $("upgrade-result").hidden=false;
+    $("upgrade-result-icon").textContent=result.won?(result.prize?.emoji||target.emoji):"💔";
+    $("upgrade-result-title").textContent=result.won?"Апгрейд успешен!":"Не повезло";
+    $("upgrade-result-copy").textContent=result.won?"Ты получил "+(result.prize?.name||target.name):"Предмет «"+sourceName+"» не удалось улучшить. Попробуй ещё раз.";
+    $("upgrade-result-meta").innerHTML='<span>Ставка <b>'+sourceEmoji+' '+fmt(sourceValue)+' ◈</b></span><span>Цель <b>'+target.emoji+' '+target.name+'</b></span><span>Шанс <b>'+shownChance+'</b></span><span>Множитель <b>'+shownMultiplier+'</b></span>';
+  }catch(e){toast(e.message)}
+  finally{btn.classList.remove("is-rolling");btn.innerHTML='<span>Запустить апгрейд</span><b>↗</b>';$("upgrade-orb").classList.remove("is-spinning");updateChance()}
+};
 $("daily-bonus").onclick=async()=>{try{data=await api("/api/bonus/daily",{});render();toast("Получено +50 ◈")}catch(e){toast(e.message)}};
 const promoButton=$("redeem-promo");promoButton.onclick=async()=>{try{const result=await api("/api/promo/redeem",{code:$("promo-code").value});data=result;render();$("promo-code").value="";toast("Промокод активирован · +"+fmt(result.reward)+" ◈")}catch(e){toast(e.message)}};
 function renderHistory(){const rows=data.recentRounds||[];const markup=rows.length?rows.slice(0,12).map(r=>'<div class="history-row"><span>'+String(r.type||"event").toUpperCase()+'</span><span>'+JSON.stringify(r.details||{}).slice(0,110)+'</span></div>').join(""):'<div class="history-row"><span>Пока нет операций</span><span>Твои открытия появятся здесь</span></div>';$("history").innerHTML=markup;$("home-history").innerHTML=rows.length?rows.slice(0,4).map(r=>'<div class="history-row"><span>'+String(r.type||"event").toUpperCase()+'</span><span>'+JSON.stringify(r.details||{}).slice(0,85)+'</span></div>').join(""):'<div class="history-row"><span>История пока пуста</span><span>Открой первый кейс</span></div>'}
