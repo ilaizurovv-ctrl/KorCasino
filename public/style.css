@@ -138,18 +138,19 @@ body{background:radial-gradient(ellipse at 75% -15%,#263d55 0,transparent 34%),#
 .upgrade-spinning .upgrade-wheel{animation:upgradeRoulette 3.2s cubic-bezier(.08,.72,.12,1) both!important}
 
 
-/* RubUP-style upgrade roulette: fixed gift, rotating gold arc and arrow */
-.upgrade-wheel{animation:none!important;transform:none!important;position:relative;z-index:1}
-.upgrade-wheel:before{inset:0!important;width:100%!important;height:100%!important;border-radius:50%;background:repeating-conic-gradient(#ffffff12 0deg 1deg,transparent 1deg 12deg)!important}
+/* Probability wheel: fixed gold win sector, rotating pointer */
+.upgrade-wheel{animation:none!important;transform:none!important;position:relative;z-index:1;overflow:visible;background:conic-gradient(from 0deg,#f6d34f 0deg var(--chance-angle,0deg),#283247 var(--chance-angle,0deg) 360deg)!important;padding:10px;box-shadow:0 0 0 2px #e8c34c,0 0 30px #f6d34f30}
+.upgrade-wheel:before{inset:10px!important;width:calc(100% - 20px)!important;height:calc(100% - 20px)!important;border-radius:50%;background:repeating-conic-gradient(#ffffff12 0deg 1deg,transparent 1deg 12deg)!important}
 .upgrade-wheel:after{content:none!important}
 .upgrade-wheel-center{position:relative;z-index:2}
-.upgrade-roulette-orbit{position:absolute;z-index:4;width:230px;height:230px;border-radius:50%;pointer-events:none;opacity:0;transform:rotate(-35deg)}
-.upgrade-roulette-orbit:before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0deg 205deg,#f6d34f 220deg,#ffec91 278deg,#f6d34f 292deg,transparent 310deg 360deg);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 10px),#000 calc(100% - 8px));mask:radial-gradient(farthest-side,transparent calc(100% - 10px),#000 calc(100% - 8px));filter:drop-shadow(0 0 7px #f6d34f99)}
-.upgrade-roulette-arrow{position:absolute;left:50%;top:-9px;transform:translateX(-50%) rotate(45deg);font-size:25px;line-height:1;color:#ffe68a;text-shadow:0 0 10px #f6d34f,0 2px 4px #000;filter:drop-shadow(0 0 5px #f6d34f)}
+.upgrade-sector-label{position:absolute;z-index:3;top:15px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:1000;color:#17170d;text-shadow:0 1px 0 #fff6;white-space:nowrap;pointer-events:none}
+.upgrade-roulette-orbit{position:absolute;z-index:4;width:230px;height:230px;border-radius:50%;pointer-events:none;opacity:0;transform:rotate(0deg)}
+.upgrade-roulette-orbit:before{content:none}
+.upgrade-roulette-arrow{position:absolute;left:50%;top:-12px;transform:translateX(-50%) rotate(90deg);font-size:27px;line-height:1;color:#ffe68a;text-shadow:0 0 10px #f6d34f,0 2px 4px #000;filter:drop-shadow(0 0 5px #f6d34f)}
 .upgrade-spinning .upgrade-roulette-orbit{opacity:1;animation:upgradeOrbitSpin 3.2s cubic-bezier(.08,.72,.12,1) both}
-@keyframes upgradeOrbitSpin{0%{transform:rotate(-35deg)}18%{transform:rotate(385deg)}58%{transform:rotate(1475deg)}82%{transform:rotate(2015deg)}100%{transform:rotate(2485deg)}}
+@keyframes upgradeOrbitSpin{from{transform:rotate(0deg)}to{transform:rotate(var(--spin-angle,2160deg))}}
 .upgrade-spinning .upgrade-wheel-center{animation:upgradeCenterPulse .8s ease-in-out infinite alternate}
 .upgrade-win .upgrade-roulette-orbit{opacity:1;filter:drop-shadow(0 0 8px #b9ff71)}
-.upgrade-lose .upgrade-roulette-orbit{opacity:.3;filter:grayscale(1)}
+.upgrade-lose .upgrade-roulette-orbit{opacity:1;filter:grayscale(1)}
 @media(max-width:520px){.upgrade-roulette-orbit{width:190px;height:190px}}
-@media(prefers-reduced-motion:reduce){.upgrade-spinning .upgrade-roulette-orbit{animation:none!important}}
+
