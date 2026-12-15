@@ -165,3 +165,10 @@ body{background:radial-gradient(ellipse at 75% -15%,#263d55 0,transparent 34%),#
 .gift-art{display:block;width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:13px;background:#171923;overflow:hidden}
 .target-card .gift-art{max-height:150px;object-fit:contain}
 .gift-card:has(.gift-art){overflow:hidden}
+
+
+/* Selected NFT artwork in the upgrade target preview and wheel */
+.wheel-target-art{display:block;width:76px;height:76px;object-fit:contain;border-radius:16px;margin:0 auto 5px;filter:drop-shadow(0 5px 14px #0008)}
+.upgrade-wheel-center .target-emoji{display:grid;place-items:center;min-height:84px;font-size:0}
+.preview-gift-art{width:42px;height:42px;flex:0 0 42px;object-fit:contain;border-radius:9px;background:#171923}
+.upgrade-selection button b{flex:1}
