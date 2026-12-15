@@ -77,10 +77,26 @@ async function loadPlayer(req, res, dbClient) {
   if (dbClient) {
     await dbClient.query("INSERT INTO kor_players (id, state) VALUES ($1, $2::jsonb) ON CONFLICT (id) DO NOTHING", [id, JSON.stringify(newPlayer())]);
     const existing = await dbClient.query("SELECT state FROM kor_players WHERE id = $1 FOR UPDATE", [id]);
-    return { id, state: existing.rows[0].state, dbClient };
+    const state = existing.rows[0].state;
+    state.history ||= [];
+    state.ledger ||= [];
+    state.promoCodesUsed ||= [];
+    state.nonce ||= 0;
+    state.totalWagered ||= 0;
+    state.totalWon ||= 0;
+    state.totalGames ||= 0;
+    return { id, state, dbClient };
   }
   if (!memoryPlayers.has(id)) memoryPlayers.set(id, newPlayer());
-  return { id, state: memoryPlayers.get(id) };
+  const state = memoryPlayers.get(id);
+  state.history ||= [];
+  state.ledger ||= [];
+  state.promoCodesUsed ||= [];
+  state.nonce ||= 0;
+  state.totalWagered ||= 0;
+  state.totalWon ||= 0;
+  state.totalGames ||= 0;
+  return { id, state };
 }
 async function savePlayer(player) {
   if (player.dbClient) await player.dbClient.query("UPDATE kor_players SET state = $2::jsonb, updated_at = now() WHERE id = $1", [player.id, JSON.stringify(player.state)]);
