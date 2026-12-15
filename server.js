@@ -86,6 +86,7 @@ async function loadPlayer(req, res, dbClient) {
         state.inventory.push(...["rose", "heart", "bear"].map(id => ({ ...giftById.get(id), instanceId: crypto.randomUUID(), collection: "Telegram Gifts" })));
       }
       state.starterGiftsGranted = true;
+      await dbClient.query("UPDATE kor_players SET state = $2::jsonb, updated_at = now() WHERE id = $1", [id, JSON.stringify(state)]);
     }
     state.history ||= [];
     state.ledger ||= [];
