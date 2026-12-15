@@ -49,6 +49,7 @@ function newPlayer() {
   return {
     balance: 1000,
     inventory: ["rose", "heart", "bear"].map(id => ({ ...giftById.get(id), instanceId: crypto.randomUUID(), collection: "Telegram Gifts" })),
+    starterGiftsGranted: true,
     history: [],
     dailyClaimedAt: null,
     mines: null,
@@ -79,6 +80,13 @@ async function loadPlayer(req, res, dbClient) {
     await dbClient.query("INSERT INTO kor_players (id, state) VALUES ($1, $2::jsonb) ON CONFLICT (id) DO NOTHING", [id, JSON.stringify(newPlayer())]);
     const existing = await dbClient.query("SELECT state FROM kor_players WHERE id = $1 FOR UPDATE", [id]);
     const state = existing.rows[0].state;
+    if (!state.starterGiftsGranted) {
+      state.inventory ||= [];
+      if (state.inventory.length === 0) {
+        state.inventory.push(...["rose", "heart", "bear"].map(id => ({ ...giftById.get(id), instanceId: crypto.randomUUID(), collection: "Telegram Gifts" })));
+      }
+      state.starterGiftsGranted = true;
+    }
     state.history ||= [];
     state.ledger ||= [];
     state.promoCodesUsed ||= [];
@@ -92,6 +100,13 @@ async function loadPlayer(req, res, dbClient) {
   }
   if (!memoryPlayers.has(id)) memoryPlayers.set(id, newPlayer());
   const state = memoryPlayers.get(id);
+    if (!state.starterGiftsGranted) {
+      state.inventory ||= [];
+      if (state.inventory.length === 0) {
+        state.inventory.push(...["rose", "heart", "bear"].map(id => ({ ...giftById.get(id), instanceId: crypto.randomUUID(), collection: "Telegram Gifts" })));
+      }
+      state.starterGiftsGranted = true;
+    }
   state.history ||= [];
   state.ledger ||= [];
   state.promoCodesUsed ||= [];
