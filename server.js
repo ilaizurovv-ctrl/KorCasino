@@ -20,26 +20,25 @@ const pool = process.env.DATABASE_URL ? new Pool({
 const memoryPlayers = new Map();
 
 const gifts = [
-  { id: "rose", name: "Rose", value: 80, emoji: "🌹" },
-  { id: "heart", name: "Heart", value: 140, emoji: "💝" },
-  { id: "bear", name: "Plush Pepe", value: 260, emoji: "🐸" },
-  { id: "cap", name: "Durov's Cap", value: 420, emoji: "🧢" },
-  { id: "ring", name: "Signet Ring", value: 720, emoji: "💍" },
-  { id: "rocket", name: "Rocket", value: 1100, emoji: "🚀" },
-  { id: "trophy", name: "Trophy", value: 1850, emoji: "🏆" },
-  { id: "diamond", name: "Diamond", value: 3200, emoji: "💎" },
-  { id: "star", name: "Star", value: 5500, emoji: "⭐" }
+  { id: "bear", name: "Мишка", value: 15, starPrice: 15, emoji: "🧸", collection: "Telegram Gifts" },
+  { id: "rose", name: "Роза", value: 25, starPrice: 25, emoji: "🌹", collection: "Telegram Gifts" },
+  { id: "cake", name: "Торт", value: 50, starPrice: 50, emoji: "🎂", collection: "Telegram Gifts" },
+  { id: "rocket", name: "Ракета", value: 100, starPrice: 100, emoji: "🚀", collection: "Telegram Gifts" },
+  { id: "diamond", name: "Алмаз", value: 1000, starPrice: 1000, emoji: "💎", collection: "Telegram Gifts" },
+  { id: "ring", name: "Кольцо", value: 2500, starPrice: 2500, emoji: "💍", collection: "Telegram Gifts" },
+  { id: "eternal_rose", name: "Eternal Rose", value: 2250, starPrice: 2250, emoji: "🌹", collection: "NFT · Eternal Rose", models: ["Classic", "Midnight", "Ruby", "Golden", "Crystal"], backgrounds: ["Onyx", "Ruby Glow", "Golden Light", "Rose Garden", "Stardust"] },
+  { id: "vice_cream", name: "Vice Cream", value: 350, starPrice: 350, emoji: "🍦", collection: "NFT · Vice Cream", models: ["Classic", "Neon", "Blue Mint", "Pink", "Golden"], backgrounds: ["Vice City", "Neon Grid", "Palm Sunset", "Blue Haze", "Candy"] }
 ];
 const giftById = new Map(gifts.map(g => [g.id, g]));
 const cases = [
   { id: "starter", name: "Стартовый", price: 40, emoji: "🎁", drops: [
-    { giftId: "rose", weight: 35 }, { giftId: "heart", weight: 30 }, { giftId: "bear", weight: 20 }, { giftId: "cap", weight: 10 }, { giftId: "ring", weight: 5 }
+    { giftId: "bear", weight: 40 }, { giftId: "rose", weight: 30 }, { giftId: "cake", weight: 20 }, { giftId: "rocket", weight: 8 }, { giftId: "vice_cream", weight: 2 }
   ]},
   { id: "premium", name: "Премиум", price: 160, emoji: "💎", drops: [
-    { giftId: "heart", weight: 30 }, { giftId: "bear", weight: 28 }, { giftId: "ring", weight: 22 }, { giftId: "rocket", weight: 13 }, { giftId: "trophy", weight: 7 }
+    { giftId: "rose", weight: 25 }, { giftId: "cake", weight: 25 }, { giftId: "rocket", weight: 25 }, { giftId: "diamond", weight: 15 }, { giftId: "vice_cream", weight: 10 }
   ]},
   { id: "royal", name: "Королевский", price: 500, emoji: "👑", drops: [
-    { giftId: "cap", weight: 28 }, { giftId: "ring", weight: 27 }, { giftId: "rocket", weight: 22 }, { giftId: "diamond", weight: 15 }, { giftId: "star", weight: 8 }
+    { giftId: "rocket", weight: 30 }, { giftId: "diamond", weight: 25 }, { giftId: "ring", weight: 20 }, { giftId: "vice_cream", weight: 15 }, { giftId: "eternal_rose", weight: 10 }
   ]}
 ];
 const serverSeed = process.env.SERVER_SEED || crypto.randomBytes(32).toString("hex");
@@ -48,7 +47,7 @@ const serverSeedHash = crypto.createHash("sha256").update(serverSeed).digest("he
 function newPlayer() {
   return {
     balance: 1000,
-    inventory: ["rose", "heart", "bear"].map(id => ({ ...giftById.get(id), instanceId: crypto.randomUUID(), collection: "Telegram Gifts" })),
+    inventory: [],
     starterGiftsGranted: true,
     history: [],
     dailyClaimedAt: null,
@@ -83,7 +82,7 @@ async function loadPlayer(req, res, dbClient) {
     if (!state.starterGiftsGranted) {
       state.inventory ||= [];
       if (state.inventory.length === 0) {
-        state.inventory.push(...["rose", "heart", "bear"].map(id => ({ ...giftById.get(id), instanceId: crypto.randomUUID(), collection: "Telegram Gifts" })));
+        state.inventory = state.inventory.filter(item => giftById.has(item.id));
       }
       state.starterGiftsGranted = true;
       await dbClient.query("UPDATE kor_players SET state = $2::jsonb, updated_at = now() WHERE id = $1", [id, JSON.stringify(state)]);
@@ -192,7 +191,7 @@ function currentMinesMultiplier(mineCount, safePicks) {
   for (let i = 0; i < safePicks; i++) probability *= (25 - mineCount - i) / (25 - i);
   return probability > 0 ? 0.97 / probability : 0;
 }
-function publicGift(giftId) { return { ...giftById.get(giftId), collection: "Telegram Gifts", instanceId: crypto.randomUUID() }; }
+function publicGift(giftId) { return { ...giftById.get(giftId), collection: giftById.get(giftId).collection || "Telegram Gifts", instanceId: crypto.randomUUID() }; }
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, service: "KorCasino", database: pool ? "connected-configured" : "not-configured" }));
 app.get("/api/state", (req, res) => withPlayer(req, res, async p => res.json(publicState(p.state))));
