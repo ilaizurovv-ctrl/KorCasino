@@ -212,7 +212,7 @@ app.post("/api/upgrade", (req, res) => withPlayer(req, res, async p => {
   const multiplier = target.value / source.value;
   if (multiplier > 50) return res.status(400).json({ error: "Максимальный множитель — ×50" });
   const chance = Math.min(0.95, (source.value / target.value) * 0.96);
-  const roundNonce = ++nonce;
+  const roundNonce = nextNonce(p.state);
   const won = randomUnit(serverSeed, p.id + ":" + p.state.clientSeed, roundNonce) < chance;
   p.state.inventory.splice(index, 1);
   p.state.totalWagered = (p.state.totalWagered || 0) + source.value;
@@ -263,7 +263,7 @@ app.post("/api/mines/start", (req, res) => withPlayer(req, res, async p => {
   const mineCount = Math.floor(Number(req.body?.mineCount));
   if (!Number.isInteger(bet) || bet < 1 || bet > p.state.balance) return res.status(400).json({ error: "Некорректная ставка" });
   if (!Number.isInteger(mineCount) || mineCount < 1 || mineCount > 24) return res.status(400).json({ error: "Выбери от 1 до 24 мин" });
-  const roundNonce = ++nonce;
+  const roundNonce = nextNonce(p.state);
   const mines = shuffledMines(serverSeed, p.id + ":" + p.state.clientSeed, roundNonce, mineCount);
   p.state.balance -= bet;
   p.state.totalWagered = (p.state.totalWagered || 0) + bet;
