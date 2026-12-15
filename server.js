@@ -30,8 +30,8 @@ const gifts = [
   { id: "rocket", name: "Ракета", value: 50, starPrice: 50, emoji: "🚀", collection: "Telegram Gifts" },
   { id: "diamond", name: "Алмаз", value: 100, starPrice: 100, emoji: "💎", collection: "Telegram Gifts" },
   { id: "ring", name: "Кольцо", value: 100, starPrice: 100, emoji: "💍", collection: "Telegram Gifts" },
-  { id: "eternal_rose", name: "Eternal Rose", value: 2250, starPrice: 2250, emoji: "🌹", collection: "NFT · Eternal Rose", models: eternalModels, backgrounds: eternalBackdrops, symbols: ["Dessert","Melon","Brain","Chocolate","Shooting Star","Candle","Diamond","Lovely Rain"] },
-  { id: "vice_cream", name: "Vice Cream", value: 350, starPrice: 350, emoji: "🍦", collection: "NFT · Vice Cream", models: viceModels, backgrounds: viceBackdrops, symbols: ["Toilet","Burger","Holy Grail","Coat of Arms","Turkey","Dice","Manta Ray","Morgenstern","Okami Wolf","Visor","Earth","Teru Bōzu","Seahorse","Pyramid","Eagle","Cap","Blood Drop","Coconut","Kashket"] }
+  { id: "eternal_rose", name: "Eternal Rose", value: 2250, starPrice: 2250, emoji: "🌹", collection: "NFT · Eternal Rose", previewImage: "https://nft.fragment.com/gift/eternalrose-1.large.jpg", previewModel: "Moonstone", previewBackground: "Pistachio", previewSymbol: "Dessert", models: eternalModels, backgrounds: eternalBackdrops, symbols: ["Dessert","Melon","Brain","Chocolate","Shooting Star","Candle","Diamond","Lovely Rain"] },
+  { id: "vice_cream", name: "Vice Cream", value: 350, starPrice: 350, emoji: "🍦", collection: "NFT · Vice Cream", previewImage: "https://nft.fragment.com/gift/vicecream-7.large.jpg", previewModel: "Dark Sparkle", previewBackground: "Mystic Pearl", previewSymbol: "Rose", models: viceModels, backgrounds: viceBackdrops, symbols: ["Toilet","Burger","Holy Grail","Coat of Arms","Turkey","Dice","Manta Ray","Morgenstern","Okami Wolf","Visor","Earth","Teru Bōzu","Seahorse","Pyramid","Eagle","Cap","Blood Drop","Coconut","Kashket"] }
 ];
 const giftById = new Map(gifts.map(g => [g.id, g]));
 const cases = [
@@ -198,9 +198,10 @@ function publicGift(giftId) {
   const gift = giftById.get(giftId);
   const item = { ...gift, collection: gift.collection || "Telegram Gifts", instanceId: crypto.randomUUID() };
   if (gift.models?.length) {
-    item.model = gift.models[crypto.randomInt(gift.models.length)];
-    item.background = gift.backgrounds[crypto.randomInt(gift.backgrounds.length)];
-    item.symbol = gift.symbols?.[crypto.randomInt(gift.symbols.length)] || "";
+    item.model = gift.previewModel;
+    item.background = gift.previewBackground;
+    item.symbol = gift.previewSymbol;
+    item.image = gift.previewImage;
     item.collectionSize = gift.id === "eternal_rose" ? "50 моделей · 60 фонов · 191 узор" : "50 моделей · 80 фонов · 300 узоров";
     delete item.models; delete item.backgrounds; delete item.symbols;
   }
