@@ -72,14 +72,22 @@ $("upgrade-target-search").addEventListener("input",renderTargetCards);
 document.querySelectorAll(".upgrade-sort button").forEach(button=>button.addEventListener("click",()=>{upgradeSort=button.dataset.sort;document.querySelectorAll(".upgrade-sort button").forEach(x=>x.classList.toggle("selected",x===button));renderTargetCards()}));
 function closeUpgradeResult(){$("upgrade-result").hidden=true}
 $("upgrade-result-close").onclick=closeUpgradeResult;$("upgrade-result-ok").onclick=closeUpgradeResult;
+let upgradeInFlight=false;
 $("upgrade-btn").onclick=async()=>{
-  const btn=$("upgrade-btn"),item=data.inventory.find(x=>x.instanceId===selectedId),target=data.gifts.find(x=>x.id===$("target-gift").value);
-  if(!item||!target)return;
-  const sourceName=item.name,sourceEmoji=item.emoji,sourceValue=item.value,shownChance=$("chance").textContent,shownMultiplier=$("upgrade-multiplier").textContent;
-  btn.disabled=true;btn.classList.add("is-rolling");btn.innerHTML='<span>Ищем результат…</span><b>✦</b>';$("upgrade-orb").classList.add("is-spinning");
+  if(upgradeInFlight||!data)return;
+  const btn=$("upgrade-btn");
+  const item=data.inventory.find(x=>String(x.instanceId)===String(selectedId));
+  const targetId=selectedTargetId||$("target-gift").value;
+  const target=data.gifts.find(x=>String(x.id)===String(targetId));
+  if(!item){toast("Сначала выбери подарок для ставки");return}
+  if(!target){toast("Сначала выбери подарок-цель");return}
+  const multiplier=target.value/item.value;
+  if(multiplier<1.05||multiplier>50){toast("Выбери цель дороже ставки: множитель от ×1,05 до ×50");return}
+  const sourceName=item.name,sourceEmoji=item.emoji,sourceValue=item.value;
+  const shownChance=$("chance").textContent,shownMultiplier=$("upgrade-multiplier").textContent;
+  upgradeInFlight=true;btn.disabled=true;btn.classList.add("is-rolling");btn.innerHTML='<span>Ищем результат…</span><b>✦</b>';$("upgrade-orb").classList.add("is-spinning");
   try{
-    await new Promise(resolve=>setTimeout(resolve,950));
-    const result=await api("/api/upgrade",{itemId:selectedId,targetGiftId:target.id});
+    const result=await api("/api/upgrade",{itemId:item.instanceId,targetGiftId:target.id});
     data=result;selectedId=null;selectedTargetId=null;
     $("selected-item").innerHTML='<span class="empty-icon">◇</span><b>Выбери предмет ниже</b><small>Предмет будет использован в ставке</small>';
     $("target-emoji").textContent="💎";$("target-name").textContent="Выбери цель";$("target-value").textContent="—";
@@ -89,8 +97,8 @@ $("upgrade-btn").onclick=async()=>{
     $("upgrade-result-title").textContent=result.won?"Апгрейд успешен!":"Не повезло";
     $("upgrade-result-copy").textContent=result.won?"Ты получил "+(result.prize?.name||target.name):"Предмет «"+sourceName+"» не удалось улучшить. Попробуй ещё раз.";
     $("upgrade-result-meta").innerHTML='<span>Ставка <b>'+sourceEmoji+' '+fmt(sourceValue)+' ◈</b></span><span>Цель <b>'+target.emoji+' '+target.name+'</b></span><span>Шанс <b>'+shownChance+'</b></span><span>Множитель <b>'+shownMultiplier+'</b></span>';
-  }catch(e){toast(e.message)}
-  finally{btn.classList.remove("is-rolling");btn.innerHTML='<span>Запустить апгрейд</span><b>↗</b>';$("upgrade-orb").classList.remove("is-spinning");updateChance()}
+  }catch(e){toast(e.message||"Не удалось выполнить апгрейд")}
+  finally{upgradeInFlight=false;btn.classList.remove("is-rolling");btn.innerHTML='<span>Запустить апгрейд</span><b>↗</b>'; $("upgrade-orb").classList.remove("is-spinning");updateChance()}
 };
 $("daily-bonus").onclick=async()=>{try{data=await api("/api/bonus/daily",{});render();toast("Получено +50 ◈")}catch(e){toast(e.message)}};
 const promoButton=$("redeem-promo");promoButton.onclick=async()=>{try{const result=await api("/api/promo/redeem",{code:$("promo-code").value});data=result;render();$("promo-code").value="";toast("Промокод активирован · +"+fmt(result.reward)+" ◈")}catch(e){toast(e.message)}};
