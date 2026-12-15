@@ -17,7 +17,8 @@ function giftCard(item,selectable=false){
   const selected=selectedId===item.instanceId;
   const traits=item.model?'<div class="nft-traits"><span>Модель: '+item.model+'</span><span>Фон: '+item.background+'</span><span>Узор: '+(item.symbol||'—')+'</span></div>':'';
   const artStyle=item.background?' style="background:linear-gradient(145deg,'+nftBackdrop(item.background)+',#171923)"':'';
-  return '<div class="gift-card '+(selected?"selected":"")+'" '+(selectable?'onclick="selectItem(\\''+item.instanceId+'\\')"':'')+'><div class="gift-emoji"'+artStyle+'>'+item.emoji+'</div><b>'+item.name+'</b><small>'+item.collection+'</small>'+traits+'<div class="gift-value">'+fmt(item.value)+' ◈</div></div>';
+  const click=selectable?'data-id="'+item.instanceId+'" onclick="selectItem(this.dataset.id)"':'';
+  return '<div class="gift-card '+(selected?"selected":"")+'" '+click+'><div class="gift-emoji"'+artStyle+'>'+item.emoji+'</div><b>'+item.name+'</b><small>'+item.collection+'</small>'+traits+'<div class="gift-value">'+fmt(item.value)+' ◈</div></div>';
 }
 function renderItems(){
   $("inventory-grid").innerHTML=data.inventory.length?data.inventory.map(x=>'<div>'+giftCard(x)+'<button class="sell-button" data-id="'+x.instanceId+'" onclick="sellItem(this.dataset.id)">Продать за '+fmt(Math.floor(x.value*.8))+' ◈</button></div>').join(""):'<div class="info-note">Инвентарь пока пуст. Открой кейс, чтобы получить первый подарок.</div>';
