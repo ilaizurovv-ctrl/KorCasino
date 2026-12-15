@@ -235,7 +235,8 @@ app.post("/api/upgrade", (req, res) => withPlayer(req, res, async p => {
   if (multiplier > 50) return res.status(400).json({ error: "Максимальный множитель — ×50" });
   const chance = Math.min(0.95, (source.value / target.value) * 0.96);
   const roundNonce = nextNonce(p.state);
-  const won = randomUnit(serverSeed, p.id + ":" + p.state.clientSeed, roundNonce) < chance;
+  const roll = randomUnit(serverSeed, p.id + ":" + p.state.clientSeed, roundNonce);
+  const won = roll < chance;
   p.state.inventory.splice(index, 1);
   p.state.totalWagered = (p.state.totalWagered || 0) + source.value;
   p.state.totalGames = (p.state.totalGames || 0) + 1;
@@ -244,7 +245,7 @@ app.post("/api/upgrade", (req, res) => withPlayer(req, res, async p => {
   addHistory(p.state, "upgrade", { won, source: source.name, target: target.name, chance, multiplier, nonce: roundNonce });
   addLedger(p.state, "upgrade", won ? target.value : 0, { source: source.name, target: target.name, stake: source.value });
   await savePlayer(p);
-  res.json({ ok: true, won, chance, multiplier, prize, ...publicState(p.state) });
+  res.json({ ok: true, won, chance, roll, multiplier, prize, ...publicState(p.state) });
 }));
 
 app.post("/api/inventory/sell", (req, res) => withPlayer(req, res, async p => {
