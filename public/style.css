@@ -128,3 +128,11 @@ body{background:radial-gradient(ellipse at 75% -15%,#263d55 0,transparent 34%),#
 .result-lose .result-icon{animation:resultMiss .5s ease both}
 @keyframes resultMiss{to{transform:scale(.82) rotate(-12deg);filter:grayscale(1);opacity:.7}}
 @media(prefers-reduced-motion:reduce){.upgrade-spinning .upgrade-wheel,.upgrade-spinning .upgrade-wheel:after,.upgrade-spinning .upgrade-wheel-center,.upgrade-win .upgrade-wheel-center,.upgrade-lose .upgrade-wheel,.result-win .upgrade-result-card,.result-lose .upgrade-result-card,.result-win .result-icon,.result-lose .result-icon{animation:none!important}}
+
+/* Visible selected gift previews and stronger roulette pointer motion */
+.upgrade-selection button .preview-emoji{font-size:27px;line-height:1;flex:0 0 30px}
+.upgrade-selection button b{display:flex;flex-direction:column;gap:3px;min-width:0}
+.upgrade-selection button b small{font-size:9px;color:#a6f36b;font-weight:800}
+.upgrade-spinning .upgrade-pointer{transform-origin:50% 50%;animation:upgradePointerKick .32s ease-in-out infinite alternate;filter:drop-shadow(0 0 9px #b9ff71)}
+@keyframes upgradePointerKick{from{transform:translateY(-2px) rotate(-8deg) scale(1)}to{transform:translateY(3px) rotate(8deg) scale(1.16)}}
+.upgrade-spinning .upgrade-wheel{animation:upgradeRoulette 3.2s cubic-bezier(.08,.72,.12,1) both!important}
