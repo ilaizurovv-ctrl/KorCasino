@@ -42,13 +42,17 @@ function selectTarget(id){
   $("target-emoji").textContent=target.emoji;
   $("target-name").textContent=target.name;
   $("target-value").textContent=fmt(target.value)+" ◈";
+  const targetButton=$("upgrade-target-preview");if(targetButton)targetButton.innerHTML='<span class="preview-emoji">'+target.emoji+'</span><b>'+target.name+'<small>'+fmt(target.value)+' ◈</small></b>';
   renderTargetCards();
   updateChance();
 }
 function selectItem(id){
   selectedId=id;const item=data.inventory.find(x=>x.instanceId===id);
   $("selected-item").innerHTML=item?'<div class="selected-gift-emoji">'+item.emoji+'</div><b>'+item.name+'</b><strong>'+fmt(item.value)+' ◈</strong><small>Предмет для ставки</small>':'<b>Выбери предмет</b>';
+  const betButton=$("upgrade-bet-preview");
+  if(betButton)betButton.innerHTML=item?'<span class="preview-emoji">'+item.emoji+'</span><b>'+item.name+'<small>'+fmt(item.value)+' ◈</small></b>':'<span>＋</span><b>Выбрать подарок</b>';
   selectedTargetId=null;$("target-gift").value="";$("target-emoji").textContent="💎";$("target-name").textContent="Выбери цель";$("target-value").textContent="—";
+  const targetButton=$("upgrade-target-preview");if(targetButton)targetButton.innerHTML='<span>＋</span><b>Выбрать подарок</b>';
   updateChance();renderItems();renderTargetCards();
 }
 function updateChance(){
@@ -66,7 +70,7 @@ function updateChance(){
   renderTargetCardsIfNeeded();
 }
 function renderTargetCardsIfNeeded(){/* cards are refreshed on selection and search to avoid layout jumps */}
-$("target-gift").addEventListener("change",()=>{const id=$("target-gift").value||null;if(id)selectTarget(id);else{selectedTargetId=null;$("target-emoji").textContent="💎";$("target-name").textContent="Выбери цель";$("target-value").textContent="—";updateChance();renderTargetCards()}});
+$("target-gift").addEventListener("change",()=>{const id=$("target-gift").value||null;if(id)selectTarget(id);else{selectedTargetId=null;$("target-emoji").textContent="💎";$("target-name").textContent="Выбери цель";$("target-value").textContent="—";const targetButton=$("upgrade-target-preview");if(targetButton)targetButton.innerHTML='<span>＋</span><b>Выбрать подарок</b>';updateChance();renderTargetCards()}});
 $("upgrade-inventory-search").addEventListener("input",renderItems);
 $("upgrade-target-search").addEventListener("input",renderTargetCards);
 document.querySelectorAll(".upgrade-sort button").forEach(button=>button.addEventListener("click",()=>{upgradeSort=button.dataset.sort;document.querySelectorAll(".upgrade-sort button").forEach(x=>x.classList.toggle("selected",x===button));renderTargetCards()}));
