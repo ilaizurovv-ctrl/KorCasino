@@ -147,7 +147,7 @@ body{background:radial-gradient(ellipse at 75% -15%,#263d55 0,transparent 34%),#
 .upgrade-roulette-orbit{position:absolute;z-index:4;width:230px;height:230px;border-radius:50%;pointer-events:none;opacity:0;transform:rotate(0deg)}
 .upgrade-roulette-orbit:before{content:none}
 .upgrade-roulette-arrow{position:absolute;left:50%;top:-12px;transform:translateX(-50%) rotate(90deg);font-size:27px;line-height:1;color:#ffe68a;text-shadow:0 0 10px #f6d34f,0 2px 4px #000;filter:drop-shadow(0 0 5px #f6d34f)}
-.upgrade-spinning .upgrade-roulette-orbit{opacity:1;animation:upgradeOrbitSpin 3.2s cubic-bezier(.08,.72,.12,1) both}
+.upgrade-spinning .upgrade-roulette-orbit{opacity:1;animation:none;will-change:transform}
 @keyframes upgradeOrbitSpin{from{transform:rotate(0deg)}to{transform:rotate(var(--spin-angle,2160deg))}}
 .upgrade-spinning .upgrade-wheel-center{animation:upgradeCenterPulse .8s ease-in-out infinite alternate}
 .upgrade-win .upgrade-roulette-orbit{opacity:1;filter:drop-shadow(0 0 8px #b9ff71)}
