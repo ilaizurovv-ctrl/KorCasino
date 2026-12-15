@@ -5,7 +5,7 @@ const { Pool } = require("pg");
 
 const app = express();
 app.disable("x-powered-by");
-app.use(express.json({ limit: "20kb" }));
+app.use(express.json({ limit: "220kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 const PORT = Number(process.env.PORT || 3000);
@@ -58,7 +58,8 @@ function newPlayer() {
     totalWon: 0,
     totalGames: 0,
     ledger: [],
-    promoCodesUsed: []
+    promoCodesUsed: [],
+    profile: { nickname: "", username: "", avatar: "" }
   };
 }
 function getCookie(req, name) {
@@ -81,6 +82,8 @@ async function loadPlayer(req, res, dbClient) {
     state.history ||= [];
     state.ledger ||= [];
     state.promoCodesUsed ||= [];
+    state.profile ||= { nickname: "", username: "", avatar: "" };
+    state.profile.nickname ||= ""; state.profile.username ||= ""; state.profile.avatar ||= "";
     state.nonce ||= 0;
     state.totalWagered ||= 0;
     state.totalWon ||= 0;
@@ -92,6 +95,8 @@ async function loadPlayer(req, res, dbClient) {
   state.history ||= [];
   state.ledger ||= [];
   state.promoCodesUsed ||= [];
+  state.profile ||= { nickname: "", username: "", avatar: "" };
+  state.profile.nickname ||= ""; state.profile.username ||= ""; state.profile.avatar ||= "";
   state.nonce ||= 0;
   state.totalWagered ||= 0;
   state.totalWon ||= 0;
@@ -152,6 +157,7 @@ function nextNonce(state) {
 function publicState(state) {
   return {
     balance: state.balance,
+    profile: state.profile || { nickname: "", username: "", avatar: "" },
     inventory: state.inventory,
     gifts,
     cases: cases.map(c => ({ ...c, drops: c.drops.map(d => ({ ...giftById.get(d.giftId), chance: d.weight })) })),
@@ -267,11 +273,33 @@ app.post("/api/promo/redeem", (req, res) => withPlayer(req, res, async p => {
 }));
 
 app.get("/api/profile", (req, res) => withPlayer(req, res, async p => res.json({
-  ok: true, playerId: p.id, stats: publicState(p.state).stats,
-  ledger: (p.state.ledger || []).slice(0, 50),
-  history: p.state.history.slice(0, 50),
-  inventoryCount: p.state.inventory.length
+  ok: true, playerId: p.id, profile: p.state.profile || { nickname: "", username: "", avatar: "" },
+  stats: publicState(p.state).stats, ledger: (p.state.ledger || []).slice(0, 50),
+  history: p.state.history.slice(0, 50), inventoryCount: p.state.inventory.length
 })));
+
+app.post("/api/profile", (req, res) => withPlayer(req, res, async p => {
+  const nickname = String(req.body?.nickname || "").trim();
+  const username = String(req.body?.username || "").trim().replace(/^@+/, "").toLowerCase();
+  const avatar = String(req.body?.avatar || "");
+  if (nickname.length < 2 || nickname.length > 24) return res.status(400).json({ error: "Ник должен содержать от 2 до 24 символов" });
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) return res.status(400).json({ error: "@username: 3–20 символов, латиница, цифры и _" });
+  if (avatar && (!/^data:image\/(png|jpeg|webp);base64,/.test(avatar) || avatar.length > 180000)) return res.status(400).json({ error: "Аватар должен быть JPG, PNG или WebP до 130 КБ" });
+  if (pool) {
+    const duplicate = await p.dbClient.query(
+      "SELECT id FROM kor_players WHERE lower(coalesce(state->'profile'->>'username','')) = $1 AND id <> $2 LIMIT 1",
+      [username, p.id]
+    );
+    if (duplicate.rowCount) return res.status(409).json({ error: "Этот @username уже занят" });
+  } else {
+    for (const [id, state] of memoryPlayers.entries()) {
+      if (id !== p.id && String(state.profile?.username || "").toLowerCase() === username) return res.status(409).json({ error: "Этот @username уже занят" });
+    }
+  }
+  p.state.profile = { nickname, username, avatar: avatar || p.state.profile?.avatar || "" };
+  await savePlayer(p);
+  res.json({ ok: true, profile: p.state.profile, ...publicState(p.state) });
+}));
 
 app.post("/api/mines/start", (req, res) => withPlayer(req, res, async p => {
   if (p.state.mines) return res.status(409).json({ error: "Сначала заверши текущий раунд" });
