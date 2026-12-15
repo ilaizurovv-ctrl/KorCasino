@@ -19,6 +19,10 @@ const pool = process.env.DATABASE_URL ? new Pool({
 }) : null;
 const memoryPlayers = new Map();
 
+const eternalModels = ["Quantum","Vivid Prize","Atlantis","Fracture","Glitchy Spell","Golden Lock","Inferno","Stolen Bloom","Thor-ny","Winter","3D Glow","Addams","Bronze Sparkle","Golden Shine","Halftone","Ice Artifact","Ink Blaze","Mystic Ink","Paper Bloom","Pop Petal","Rainglow","Silver Flower","Sketchy","Smooch","Vampire","Aurora Veil","Ember Spark","Lunar Charm","Mirage","Moonstone","Nightfall","Opal Dream","Phantom Glow","Poison Ivy","Silent Bloom","Celestial Bud","Cobalt Magic","Fallout","Fireflies","Gentle Magic","Gilded Petal","Jade Bloom","Lilac Relic","Midnight Glow","Mystic Frost","Prism","Purple Bloom","Solar Flare","Sunset Jewel","Twilight Mist"];
+const viceModels = ["Dark Lord","Gold Leaf","Red Dragon","Tralashark","Frappuccino","Punk Rock","Royal","Bumblebee","Crystal","Love Glazed","Mega Scoop","Raspberry","Rock Solid","Sub-Zero","Sundae Drive","Viceroy","Bite Me","Cavendish","Champion Cup","Chilly Bones","Choco Cone","Gelato Rose","Gummy Bear","Porcelain","Queen’s Gambit","Scoopzilla","Star Buddy","Stay Chill","Taiyaki","Ube Cream","Vanilla","Vanilla Brick","Vintage Bunny","Wafflesaurus","Cold Paws","Dark Sparkle","Iceman","Mermaid","Sushi","Bamboo Ice","Berry Shake","Birthday","Cherry On Top","Circus","Classic","Disco Funk","Dreamland","Pine Cone","Pumpkin Spice","Unicone"];
+const eternalBackdrops = ["Black","Onyx Black","Raspberry","Steel Grey","Pacific Cyan","Midnight Blue","Satin Gold","Moonstone","Chocolate","Pacific Green","Khaki Green","Light Olive","Mystic Pearl","Fandango","Lavender","Grape","Pistachio","Sky Blue","Azure Blue","Coral Red","Rosewood","Ivory White","Platinum","Carmine","Malachite"];
+const viceBackdrops = ["Aquamarine","Azure Blue","Cappuccino","Celtic Blue","Cobalt Blue","Coral Red","Dark Lilac","Deep Cyan","Desert Sand","Electric Indigo","Electric Purple","Feldgrau","Fire Engine","French Violet","Malachite","Mint Green","Old Gold","Pacific Green","Pistachio","Silver Blue","Ranger Green","Rifle Green","Sapphire","Seal Brown","Shamrock Green","Tomato","Burgundy","Caramel","Carrot Juice","Chocolate","Dark Green","French Blue","Gunship Green","Indigo Dye","Lemongrass","Light Olive","Marine Blue","Moonstone","Neon Blue","Orange","Persimmon","Pine Green","Platinum","Pure Gold","Purple","Raspberry","Roman Silver","Rosewood","Satin Gold","Sky Blue","Steel Grey","Strawberry","Tactical Pine","Black","Gunmetal","Ivory White","Mexican Pink","Midnight Blue"];
 const gifts = [
   { id: "bear", name: "Мишка", value: 15, starPrice: 15, emoji: "🧸", collection: "Telegram Gifts" },
   { id: "rose", name: "Роза", value: 25, starPrice: 25, emoji: "🌹", collection: "Telegram Gifts" },
@@ -26,8 +30,8 @@ const gifts = [
   { id: "rocket", name: "Ракета", value: 50, starPrice: 50, emoji: "🚀", collection: "Telegram Gifts" },
   { id: "diamond", name: "Алмаз", value: 100, starPrice: 100, emoji: "💎", collection: "Telegram Gifts" },
   { id: "ring", name: "Кольцо", value: 100, starPrice: 100, emoji: "💍", collection: "Telegram Gifts" },
-  { id: "eternal_rose", name: "Eternal Rose", value: 2250, starPrice: 2250, emoji: "🌹", collection: "NFT · Eternal Rose", models: ["Classic", "Midnight", "Ruby", "Golden", "Crystal"], backgrounds: ["Onyx", "Ruby Glow", "Golden Light", "Rose Garden", "Stardust"] },
-  { id: "vice_cream", name: "Vice Cream", value: 350, starPrice: 350, emoji: "🍦", collection: "NFT · Vice Cream", models: ["Classic", "Neon", "Blue Mint", "Pink", "Golden"], backgrounds: ["Vice City", "Neon Grid", "Palm Sunset", "Blue Haze", "Candy"] }
+  { id: "eternal_rose", name: "Eternal Rose", value: 2250, starPrice: 2250, emoji: "🌹", collection: "NFT · Eternal Rose", models: eternalModels, backgrounds: eternalBackdrops, symbols: ["Dessert","Melon","Brain","Chocolate","Shooting Star","Candle","Diamond","Lovely Rain"] },
+  { id: "vice_cream", name: "Vice Cream", value: 350, starPrice: 350, emoji: "🍦", collection: "NFT · Vice Cream", models: viceModels, backgrounds: viceBackdrops, symbols: ["Toilet","Burger","Holy Grail","Coat of Arms","Turkey","Dice","Manta Ray","Morgenstern","Okami Wolf","Visor","Earth","Teru Bōzu","Seahorse","Pyramid","Eagle","Cap","Blood Drop","Coconut","Kashket"] }
 ];
 const giftById = new Map(gifts.map(g => [g.id, g]));
 const cases = [
@@ -191,7 +195,18 @@ function currentMinesMultiplier(mineCount, safePicks) {
   for (let i = 0; i < safePicks; i++) probability *= (25 - mineCount - i) / (25 - i);
   return probability > 0 ? 0.97 / probability : 0;
 }
-function publicGift(giftId) { return { ...giftById.get(giftId), collection: giftById.get(giftId).collection || "Telegram Gifts", instanceId: crypto.randomUUID() }; }
+function publicGift(giftId) {
+  const gift = giftById.get(giftId);
+  const item = { ...gift, collection: gift.collection || "Telegram Gifts", instanceId: crypto.randomUUID() };
+  if (gift.models?.length) {
+    item.model = gift.models[crypto.randomInt(gift.models.length)];
+    item.background = gift.backgrounds[crypto.randomInt(gift.backgrounds.length)];
+    item.symbol = gift.symbols?.[crypto.randomInt(gift.symbols.length)] || "";
+    item.collectionSize = gift.id === "eternal_rose" ? "50 моделей · 60 фонов · 191 узор" : "50 моделей · 80 фонов · 300 узоров";
+    delete item.models; delete item.backgrounds; delete item.symbols;
+  }
+  return item;
+}
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, service: "KorCasino", database: pool ? "connected-configured" : "not-configured" }));
 app.get("/api/state", (req, res) => withPlayer(req, res, async p => res.json(publicState(p.state))));
