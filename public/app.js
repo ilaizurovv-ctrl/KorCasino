@@ -20,7 +20,7 @@ function renderItems(){
 function renderTargets(){
   const select=$("target-gift");if(!select)return;
   const current=selectedTargetId||select.value;
-  select.innerHTML='<option value="">Выбери подарок</option>'+data.gifts.map(g=>'<option value="'+g.id+'">'+g.emoji+' '+g.name+' · '+fmt(g.value)+' ◈</option>').join("");
+  select.innerHTML='<option value="">Выбери подарок</option>'+data.gifts.map(g=>'<option value="'+g.id+'">'+g.emoji+' '+g.name+' · '+fmt(g.starPrice||g.value)+' 🌟</option>').join("");
   if(data.gifts.some(g=>g.id===current)){select.value=current;selectedTargetId=current;}else{select.value="";selectedTargetId=null;}
   renderTargetCards();updateChance();
 }
