@@ -90,6 +90,7 @@ document.querySelectorAll(".upgrade-sort button").forEach(button=>button.addEven
 function closeUpgradeResult(){$("upgrade-result").hidden=true;document.querySelector(".upgrade-stage")?.classList.remove("upgrade-win","upgrade-lose") }
 $("upgrade-result-close").onclick=closeUpgradeResult;$("upgrade-result-ok").onclick=closeUpgradeResult;
 let upgradeInFlight=false;
+let upgradePointerAnimation=null;
 $("upgrade-btn").onclick=async()=>{
   if(upgradeInFlight||!data)return;
   const btn=$("upgrade-btn");
@@ -106,10 +107,10 @@ $("upgrade-btn").onclick=async()=>{
   const stage=document.querySelector(".upgrade-stage"),wheel=document.querySelector(".upgrade-wheel");
   stage?.classList.remove("upgrade-win","upgrade-lose","upgrade-spinning");
   const orbit=document.querySelector(".upgrade-roulette-orbit");
-  if(orbit){orbit.classList.remove("is-looping");orbit.style.animation="none";orbit.style.transition="none";orbit.style.transform="rotate(0deg)";}
+  if(orbit){upgradePointerAnimation?.cancel();upgradePointerAnimation=null;orbit.classList.remove("is-looping");orbit.style.animation="none";orbit.style.transition="none";orbit.style.transform="rotate(0deg)";}
   void stage?.offsetWidth;
   stage?.classList.add("upgrade-spinning");
-  if(orbit){orbit.classList.add("is-looping");orbit.style.animation="upgradeOrbitContinuous 1.15s linear infinite";}
+  if(orbit){orbit.classList.add("is-looping");orbit.style.animation="none";upgradePointerAnimation=orbit.animate([{transform:"rotate(0deg)"},{transform:"rotate(360deg)"}],{duration:900,iterations:Infinity,easing:"linear"});}
   btn.querySelector("span").textContent="Крутим барабан…";
   try{
     const result=await api("/api/upgrade",{itemId:item.instanceId,targetGiftId:target.id});
@@ -121,14 +122,17 @@ $("upgrade-btn").onclick=async()=>{
         const values=matrix.match(/matrix\(([^)]+)\)/);
         if(values){const parts=values[1].split(",").map(Number);currentAngle=Math.atan2(parts[1],parts[0])*180/Math.PI;}
       }
+      upgradePointerAnimation?.cancel();
+      upgradePointerAnimation=null;
       orbit.classList.remove("is-looping");
-      orbit.style.animation="none";
-      orbit.style.transform="rotate("+currentAngle+"deg)";
-      void orbit.offsetWidth;
-      orbit.style.transition="transform 6.5s cubic-bezier(.12,.72,.18,1)";
-      orbit.style.transform="rotate("+(currentAngle+2160+roll*360)+"deg)";
+      const finalAngle=currentAngle+2160+roll*360;
+      const stopAnimation=orbit.animate([{transform:"rotate("+currentAngle+"deg)"},{transform:"rotate("+finalAngle+"deg)"}],{duration:6500,easing:"cubic-bezier(.12,.72,.18,1)",fill:"forwards"});
+      await stopAnimation.finished;
+      orbit.style.transform="rotate("+finalAngle+"deg)";
+      stopAnimation.cancel();
+    } else {
+      await new Promise(resolve=>setTimeout(resolve,6500));
     }
-    await new Promise(resolve=>setTimeout(resolve,6500));
     stage?.classList.remove("upgrade-spinning");
     stage?.classList.add(result.won?"upgrade-win":"upgrade-lose");
     data=result;selectedId=null;selectedTargetId=null;
@@ -145,7 +149,7 @@ $("upgrade-btn").onclick=async()=>{
     $("upgrade-result-copy").textContent=result.won?"Ты получил "+(result.prize?.name||target.name):"Предмет «"+sourceName+"» не удалось улучшить. Попробуй ещё раз.";
     $("upgrade-result-meta").innerHTML='<span>Ставка <b>'+sourceEmoji+' '+fmt(sourceValue)+' ◈</b></span><span>Цель <b>'+target.emoji+' '+target.name+'</b></span><span>Шанс <b>'+shownChance+'</b></span><span>Множитель <b>'+shownMultiplier+'</b></span>';
   }catch(e){toast(e.message||"Не удалось выполнить апгрейд")}
-  finally{orbit?.classList.remove("is-looping");stage?.classList.remove("upgrade-spinning");upgradeInFlight=false;btn.classList.remove("is-rolling");btn.innerHTML='<span>Запустить апгрейд</span><b>↗</b>'; $("upgrade-orb").classList.remove("is-spinning");updateChance()}
+  finally{upgradePointerAnimation?.cancel();upgradePointerAnimation=null;orbit?.classList.remove("is-looping");stage?.classList.remove("upgrade-spinning");upgradeInFlight=false;btn.classList.remove("is-rolling");btn.innerHTML='<span>Запустить апгрейд</span><b>↗</b>'; $("upgrade-orb").classList.remove("is-spinning");updateChance()}
 };
 $("daily-bonus").onclick=async()=>{try{data=await api("/api/bonus/daily",{});render();toast("Получено +50 ◈")}catch(e){toast(e.message)}};
 const promoButton=$("redeem-promo");promoButton.onclick=async()=>{try{const result=await api("/api/promo/redeem",{code:$("promo-code").value});data=result;render();$("promo-code").value="";toast("Промокод активирован · +"+fmt(result.reward)+" ◈")}catch(e){toast(e.message)}};
