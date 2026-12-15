@@ -65,6 +65,8 @@ function updateChance(){
   const chance=valid?Math.min(.95,(item.value/target.value)*.96):0;
   $("chance").textContent=chance?(chance*100).toFixed(2)+"%":"—";
   $("chance-meter").style.width=(chance*100)+"%";
+  const wheel=document.querySelector(".upgrade-wheel");if(wheel)wheel.style.setProperty("--chance-angle",(chance*360)+"deg");
+  const chanceLabel=document.querySelector(".upgrade-sector-label");if(chanceLabel)chanceLabel.textContent=chance?(chance*100).toFixed(2)+"%":"";
   $("upgrade-multiplier").textContent=multiplier? "×"+multiplier.toFixed(2):"—";
   $("upgrade-btn").disabled=!(valid&&chance>0);
   renderTargetCardsIfNeeded();
@@ -93,11 +95,14 @@ $("upgrade-btn").onclick=async()=>{
   const stage=document.querySelector(".upgrade-stage"),wheel=document.querySelector(".upgrade-wheel");
   stage?.classList.remove("upgrade-win","upgrade-lose","upgrade-spinning");
   wheel?.style.removeProperty("--spin-angle");
+  wheel?.style.setProperty("--spin-angle","2160deg");
   void stage?.offsetWidth;
   stage?.classList.add("upgrade-spinning");
   btn.querySelector("span").textContent="Крутим барабан…";
   try{
     const result=await api("/api/upgrade",{itemId:item.instanceId,targetGiftId:target.id});
+    const finalAngle=2160+((Number(result.roll)||0)*360);
+    wheel?.style.setProperty("--spin-angle",finalAngle+"deg");
     await new Promise(resolve=>setTimeout(resolve,3200));
     stage?.classList.remove("upgrade-spinning");
     stage?.classList.add(result.won?"upgrade-win":"upgrade-lose");
