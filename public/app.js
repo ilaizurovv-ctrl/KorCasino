@@ -50,10 +50,10 @@ function selectTarget(id){
   selectedTargetId=target.id;
   const select=$("target-gift");
   if(select)select.value=target.id;
-  $("target-emoji").textContent=target.emoji;
+  $("target-emoji").innerHTML=target.previewImage?'<img class="wheel-target-art" src="'+target.previewImage+'" alt="'+target.name+'">':target.emoji;
   $("target-name").textContent=target.name;
   $("target-value").textContent=fmt(target.value)+" ◈";
-  const targetButton=$("upgrade-target-preview");if(targetButton)targetButton.innerHTML='<span class="preview-emoji">'+target.emoji+'</span><b>'+target.name+'<small>'+fmt(target.value)+' ◈</small></b>';
+  const targetButton=$("upgrade-target-preview");if(targetButton)targetButton.innerHTML=(target.previewImage?'<img class="preview-gift-art" src="'+target.previewImage+'" alt="'+target.name+'">':'<span class="preview-emoji">'+target.emoji+'</span>')+'<b>'+target.name+'<small>'+fmt(target.value)+' ◈</small></b>';
   renderTargetCards();
   updateChance();
 }
@@ -113,13 +113,13 @@ $("upgrade-btn").onclick=async()=>{
   try{
     const result=await api("/api/upgrade",{itemId:item.instanceId,targetGiftId:target.id});
     const roll=Math.max(0,Math.min(.999999,Number(result.roll)||0));
-    const finalAngle=2160+roll*360;
+    const finalAngle=2880+roll*360;
     if(orbit){
-      orbit.style.transition="transform 3.2s cubic-bezier(.08,.72,.12,1)";
+      orbit.style.transition="transform 7.5s cubic-bezier(.08,.72,.12,1)";
       void orbit.offsetWidth;
       orbit.style.transform="rotate("+finalAngle+"deg)";
     }
-    await new Promise(resolve=>setTimeout(resolve,3200));
+    await new Promise(resolve=>setTimeout(resolve,7500));
     stage?.classList.remove("upgrade-spinning");
     stage?.classList.add(result.won?"upgrade-win":"upgrade-lose");
     data=result;selectedId=null;selectedTargetId=null;
