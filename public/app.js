@@ -34,10 +34,16 @@ function renderTargetCards(){
   $("upgrade-targets").innerHTML=gifts.length?gifts.map(g=>'<button class="gift-card target-card '+(selectedTargetId===g.id?"selected":"")+'" onclick="selectTarget(\''+g.id+'\')"><div class="gift-emoji">'+g.emoji+'</div><b>'+g.name+'</b><small>'+g.collection+'</small><div class="gift-value">'+fmt(g.value)+' ◈</div><span class="target-select-mark">✓</span></button>').join(""):'<div class="info-note">Нет целей под выбранную ставку. Выбери другой предмет.</div>';
 }
 function selectTarget(id){
-  selectedTargetId=id;$("target-gift").value=id;
-  const target=data.gifts.find(g=>g.id===id);
-  if(target){$("target-emoji").textContent=target.emoji;$("target-name").textContent=target.name;$("target-value").textContent=fmt(target.value)+" ◈";}
-  renderTargetCards();updateChance();
+  const target=data?.gifts?.find(g=>String(g.id)===String(id));
+  if(!target)return;
+  selectedTargetId=target.id;
+  const select=$("target-gift");
+  if(select)select.value=target.id;
+  $("target-emoji").textContent=target.emoji;
+  $("target-name").textContent=target.name;
+  $("target-value").textContent=fmt(target.value)+" ◈";
+  renderTargetCards();
+  updateChance();
 }
 function selectItem(id){
   selectedId=id;const item=data.inventory.find(x=>x.instanceId===id);
@@ -47,17 +53,20 @@ function selectItem(id){
 }
 function updateChance(){
   if(!data)return;
-  const item=data.inventory.find(x=>x.instanceId===selectedId),target=data.gifts.find(x=>x.id===$("target-gift").value);
+  const item=data.inventory.find(x=>x.instanceId===selectedId);
+  const targetId=selectedTargetId||$("target-gift").value;
+  const target=data.gifts.find(x=>String(x.id)===String(targetId));
   const multiplier=item&&target?target.value/item.value:0;
-  const chance=item&&target&&multiplier>=1.05&&multiplier<=50?Math.min(.95,(item.value/target.value)*.96):0;
+  const valid=item&&target&&multiplier>=1.05&&multiplier<=50;
+  const chance=valid?Math.min(.95,(item.value/target.value)*.96):0;
   $("chance").textContent=chance?(chance*100).toFixed(2)+"%":"—";
   $("chance-meter").style.width=(chance*100)+"%";
   $("upgrade-multiplier").textContent=multiplier? "×"+multiplier.toFixed(2):"—";
-  $("upgrade-btn").disabled=!(item&&target&&chance>0);
+  $("upgrade-btn").disabled=!(valid&&chance>0);
   renderTargetCardsIfNeeded();
 }
 function renderTargetCardsIfNeeded(){/* cards are refreshed on selection and search to avoid layout jumps */}
-$("target-gift").addEventListener("change",()=>{selectedTargetId=$("target-gift").value||null;const t=data.gifts.find(g=>g.id===selectedTargetId);if(t){$("target-emoji").textContent=t.emoji;$("target-name").textContent=t.name;$("target-value").textContent=fmt(t.value)+" ◈";}updateChance();renderTargetCards()});
+$("target-gift").addEventListener("change",()=>{const id=$("target-gift").value||null;if(id)selectTarget(id);else{selectedTargetId=null;$("target-emoji").textContent="💎";$("target-name").textContent="Выбери цель";$("target-value").textContent="—";updateChance();renderTargetCards()}});
 $("upgrade-inventory-search").addEventListener("input",renderItems);
 $("upgrade-target-search").addEventListener("input",renderTargetCards);
 document.querySelectorAll(".upgrade-sort button").forEach(button=>button.addEventListener("click",()=>{upgradeSort=button.dataset.sort;document.querySelectorAll(".upgrade-sort button").forEach(x=>x.classList.toggle("selected",x===button));renderTargetCards()}));
