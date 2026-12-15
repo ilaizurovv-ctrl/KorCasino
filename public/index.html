@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090b14"><title>KorCasino — подарки Telegram</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-mark">K</span><span>Kor<span class="accent">Casino</span><small>GIFTS • GAMES • UPGRADES</small></span></a>
+    <div class="wallet"><span>Баланс</span><b id="balance">—</b><button class="plus" onclick="toast('Пополнение подключим после настройки платёжной системы')">+</button></div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar">
+      <button class="nav active" data-page="upgrade">↗ <span>Апгрейд</span></button>
+      <button class="nav" data-page="cases">▣ <span>Кейсы</span></button>
+      <button class="nav" data-page="mines">✳ <span>Мины</span></button>
+      <button class="nav" data-page="games">♧ <span>Игры</span></button>
+      <div class="side-label">АККАУНТ</div>
+      <button class="nav" data-page="inventory">◇ <span>Предметы</span></button>
+      <button class="nav" data-page="bonuses">🎁 <span>Бонусы</span></button>
+      <button class="nav" data-page="profile">☻ <span>Профиль</span></button>
+      <div class="side-note">KorCasino<br><small>Подарки Telegram</small></div>
+    </aside>
+    <main>
+      <section class="hero">
+        <div><div class="eyebrow">TELEGRAM GIFTS PLATFORM</div><h1>Подарки. <span class="accent">Шансы.</span> Победы.</h1><p>Открывай кейсы, улучшай подарки и собирай свою коллекцию.</p></div>
+        <div class="hero-art">🎁<span>✦</span></div>
+      </section>
+      <section id="page-upgrade" class="page active">
+        <div class="section-head"><div><div class="eyebrow">UPGRADE</div><h2>Апгрейд подарков</h2><p>Выбери предмет и цель. Шанс будет показан до запуска.</p></div><span class="tag">×1.05 — ×50</span></div>
+        <div class="upgrade-panel">
+          <div class="slot"><label>ТВОЙ ПРЕДМЕТ</label><div id="selected-item" class="item-placeholder">Выбери предмет в инвентаре</div></div>
+          <div class="upgrade-arrow">➜</div>
+          <div class="slot"><label>ЖЕЛАЕМЫЙ ПОДАРОК</label><div class="target-box"><span>🎁</span><input id="target-value" type="number" min="1" value="500"><small>цена цели</small></div></div>
+          <div class="chance"><span>Шанс успеха</span><b id="chance">—</b><div class="meter"><i id="chance-meter"></i></div><button id="upgrade-btn" class="primary" disabled>Улучшить подарок</button></div>
+        </div>
+        <div class="section-head compact"><div><h3>Выбери подарок для апгрейда</h3></div><button class="subtle" onclick="showPage('inventory')">Весь инвентарь →</button></div>
+        <div id="upgrade-items" class="items-grid"></div>
+      </section>
+      <section id="page-cases" class="page">
+        <div class="section-head"><div><div class="eyebrow">CASES</div><h2>Кейсы с подарками</h2><p>Состав и шансы каждого кейса открыты заранее.</p></div></div>
+        <div id="cases-grid" class="cases-grid"></div>
+      </section>
+      <section id="page-mines" class="page">
+        <div class="section-head"><div><div class="eyebrow">MINES</div><h2>Мины</h2><p>Выбери количество мин и открой безопасные клетки.</p></div></div>
+        <div class="game-panel"><div class="game-controls"><label>Ставка<input id="mines-bet" type="number" min="1" value="25"></label><label>Мин<input id="mine-count" type="number" min="1" max="24" value="3"></label><button class="primary" id="play-mines">Начать раунд</button></div><div id="mine-grid" class="mine-grid"></div><p id="mines-result" class="muted">Выбери клетки после начала раунда.</p></div>
+      </section>
+      <section id="page-games" class="page"><div class="section-head"><div><div class="eyebrow">MINI GAMES</div><h2>Игры</h2><p>Дополнительные режимы появятся в следующих обновлениях.</p></div></div><div class="feature-grid"><div class="feature">🚀<b>Ракетка</b><small>Риск и множитель</small></div><div class="feature">🔺<b>Плинко</b><small>Путь к призу</small></div><div class="feature">🃏<b>Блэкджек</b><small>Карточный режим</small></div><div class="feature">🎯<b>Арена</b><small>Общий банк</small></div><div class="feature">🐮<b>Коровка</b><small>Мини-игра</small></div><div class="feature">⚔️<b>Кейс-батлы</b><small>Соревнования</small></div></div></section>
+      <section id="page-inventory" class="page"><div class="section-head"><div><div class="eyebrow">INVENTORY</div><h2>Мои предметы</h2><p>Подарки, которые можно улучшать или использовать в игре.</p></div></div><div id="inventory-grid" class="items-grid"></div></section>
+      <section id="page-bonuses" class="page"><div class="section-head"><div><div class="eyebrow">REWARDS</div><h2>Бонусы</h2><p>Забирай ежедневные награды и следи за акциями.</p></div></div><div class="bonus-card"><div class="bonus-icon">🎁</div><div><h3>Подарок дня</h3><p>Ежедневный бонус на баланс.</p></div><button class="primary" id="daily-bonus">Забрать +50</button></div><div class="bonus-card"><div class="bonus-icon">🏆</div><div><h3>VIP-клуб</h3><p>Уровни, кешбэк и привилегии — в разработке.</p></div><span class="tag">Скоро</span></div><div class="bonus-card"><div class="bonus-icon">👥</div><div><h3>Приглашай друзей</h3><p>Реферальная программа — в разработке.</p></div><span class="tag">Скоро</span></div></section>
+      <section id="page-profile" class="page"><div class="section-head"><div><div class="eyebrow">PROFILE</div><h2>Профиль игрока</h2><p>Личный кабинет KorCasino.</p></div></div><div class="profile-card"><div class="avatar">K</div><div><h3>Гость KorCasino</h3><p class="muted">Демо-профиль · Telegram вход подключим отдельно</p><span class="tag">Уровень 1 · Новичок</span></div></div><h3 class="history-title">Последние раунды</h3><div id="history" class="history"></div><div class="fairness"><b>Честная игра</b><p>Хеш серверного сида фиксируется до раунда. Проверка и раскрытие сида будут добавлены в следующем этапе.</p><code id="seed-hash">—</code></div></section>
+      <footer>KorCasino · Демо-режим · Только виртуальные кредиты</footer>
+    </main>
+  </div>
+  <div id="toast" class="toast"></div>
+  <script src="/app.js"></script>
+</body></html>
