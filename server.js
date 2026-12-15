@@ -51,7 +51,8 @@ const serverSeedHash = crypto.createHash("sha256").update(serverSeed).digest("he
 function newPlayer() {
   return {
     balance: 1000,
-    inventory: [],
+    inventory: ["bear", "rose", "cake"].map(id => ({ ...giftById.get(id), instanceId: crypto.randomUUID() })),
+    catalogVersion: 2,
     starterGiftsGranted: true,
     history: [],
     dailyClaimedAt: null,
@@ -83,11 +84,10 @@ async function loadPlayer(req, res, dbClient) {
     await dbClient.query("INSERT INTO kor_players (id, state) VALUES ($1, $2::jsonb) ON CONFLICT (id) DO NOTHING", [id, JSON.stringify(newPlayer())]);
     const existing = await dbClient.query("SELECT state FROM kor_players WHERE id = $1 FOR UPDATE", [id]);
     const state = existing.rows[0].state;
-    if (!state.starterGiftsGranted) {
-      state.inventory ||= [];
-      if (state.inventory.length === 0) {
-        state.inventory = state.inventory.filter(item => giftById.has(item.id));
-      }
+    if ((state.catalogVersion || 0) < 2) {
+      state.inventory = (state.inventory || []).filter(item => giftById.has(item.id));
+      if (state.inventory.length === 0) state.inventory = ["bear", "rose", "cake"].map(giftId => ({ ...giftById.get(giftId), instanceId: crypto.randomUUID() }));
+      state.catalogVersion = 2;
       state.starterGiftsGranted = true;
       await dbClient.query("UPDATE kor_players SET state = $2::jsonb, updated_at = now() WHERE id = $1", [id, JSON.stringify(state)]);
     }
@@ -104,13 +104,12 @@ async function loadPlayer(req, res, dbClient) {
   }
   if (!memoryPlayers.has(id)) memoryPlayers.set(id, newPlayer());
   const state = memoryPlayers.get(id);
-    if (!state.starterGiftsGranted) {
-      state.inventory ||= [];
-      if (state.inventory.length === 0) {
-        state.inventory.push(...["rose", "heart", "bear"].map(id => ({ ...giftById.get(id), instanceId: crypto.randomUUID(), collection: "Telegram Gifts" })));
-      }
-      state.starterGiftsGranted = true;
-    }
+    if ((state.catalogVersion || 0) < 2) {
+    state.inventory = (state.inventory || []).filter(item => giftById.has(item.id));
+    if (state.inventory.length === 0) state.inventory = ["bear", "rose", "cake"].map(giftId => ({ ...giftById.get(giftId), instanceId: crypto.randomUUID() }));
+    state.catalogVersion = 2;
+    state.starterGiftsGranted = true;
+  }
   state.history ||= [];
   state.ledger ||= [];
   state.promoCodesUsed ||= [];
