@@ -94,15 +94,20 @@ $("upgrade-btn").onclick=async()=>{
   upgradeInFlight=true;btn.disabled=true;btn.classList.add("is-rolling");btn.innerHTML='<span>Ищем результат…</span><b>✦</b>';$("upgrade-orb").classList.add("is-spinning");
   const stage=document.querySelector(".upgrade-stage"),wheel=document.querySelector(".upgrade-wheel");
   stage?.classList.remove("upgrade-win","upgrade-lose","upgrade-spinning");
-  wheel?.style.removeProperty("--spin-angle");
-  wheel?.style.setProperty("--spin-angle","2160deg");
+  const orbit=document.querySelector(".upgrade-roulette-orbit");
+  if(orbit){orbit.style.transition="none";orbit.style.transform="rotate(0deg)";}
   void stage?.offsetWidth;
   stage?.classList.add("upgrade-spinning");
   btn.querySelector("span").textContent="Крутим барабан…";
   try{
     const result=await api("/api/upgrade",{itemId:item.instanceId,targetGiftId:target.id});
-    const finalAngle=2160+((Number(result.roll)||0)*360);
-    wheel?.style.setProperty("--spin-angle",finalAngle+"deg");
+    const roll=Math.max(0,Math.min(.999999,Number(result.roll)||0));
+    const finalAngle=2160+roll*360;
+    if(orbit){
+      orbit.style.transition="transform 3.2s cubic-bezier(.08,.72,.12,1)";
+      void orbit.offsetWidth;
+      orbit.style.transform="rotate("+finalAngle+"deg)";
+    }
     await new Promise(resolve=>setTimeout(resolve,3200));
     stage?.classList.remove("upgrade-spinning");
     stage?.classList.add(result.won?"upgrade-win":"upgrade-lose");
