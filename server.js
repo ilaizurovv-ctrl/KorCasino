@@ -63,32 +63,40 @@ function getCookie(req, name) {
 function setPlayerCookie(res, id) {
   res.cookie("kor_player", id, { httpOnly: true, sameSite: "lax", secure: isProd, maxAge: 1000 * 60 * 60 * 24 * 365, path: "/" });
 }
-async function loadPlayer(req, res) {
+async function loadPlayer(req, res, dbClient) {
   let id = getCookie(req, "kor_player");
   if (!id || !/^[0-9a-f-]{36}$/i.test(id)) {
     id = crypto.randomUUID();
     setPlayerCookie(res, id);
   }
-  if (pool) {
-    const result = await pool.query("INSERT INTO kor_players (id, state) VALUES ($1, $2::jsonb) ON CONFLICT (id) DO NOTHING RETURNING state", [id, JSON.stringify(newPlayer())]);
-    if (result.rows[0]) return { id, state: result.rows[0].state };
-    const existing = await pool.query("SELECT state FROM kor_players WHERE id = $1", [id]);
-    return { id, state: existing.rows[0].state };
+  if (dbClient) {
+    await dbClient.query("INSERT INTO kor_players (id, state) VALUES ($1, $2::jsonb) ON CONFLICT (id) DO NOTHING", [id, JSON.stringify(newPlayer())]);
+    const existing = await dbClient.query("SELECT state FROM kor_players WHERE id = $1 FOR UPDATE", [id]);
+    return { id, state: existing.rows[0].state, dbClient };
   }
   if (!memoryPlayers.has(id)) memoryPlayers.set(id, newPlayer());
   return { id, state: memoryPlayers.get(id) };
 }
 async function savePlayer(player) {
-  if (pool) await pool.query("UPDATE kor_players SET state = $2::jsonb, updated_at = now() WHERE id = $1", [player.id, JSON.stringify(player.state)]);
+  if (player.dbClient) await player.dbClient.query("UPDATE kor_players SET state = $2::jsonb, updated_at = now() WHERE id = $1", [player.id, JSON.stringify(player.state)]);
   else memoryPlayers.set(player.id, player.state);
 }
 async function withPlayer(req, res, handler) {
+  let dbClient = null;
   try {
-    const player = await loadPlayer(req, res);
+    if (pool) { dbClient = await pool.connect(); await dbClient.query("BEGIN"); }
+    const player = await loadPlayer(req, res, dbClient);
     await handler(player);
+    if (dbClient) {
+      if (res.statusCode >= 400) await dbClient.query("ROLLBACK");
+      else await dbClient.query("COMMIT");
+    }
   } catch (error) {
+    if (dbClient) { try { await dbClient.query("ROLLBACK"); } catch {} }
     console.error(error);
     if (!res.headersSent) res.status(500).json({ error: "Внутренняя ошибка сервера" });
+  } finally {
+    if (dbClient) dbClient.release();
   }
 }
 function randomUnit(seed, clientSeed, roundNonce, counter = 0) {
