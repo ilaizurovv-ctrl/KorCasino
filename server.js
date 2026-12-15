@@ -23,9 +23,9 @@ const gifts = [
   { id: "bear", name: "Мишка", value: 15, starPrice: 15, emoji: "🧸", collection: "Telegram Gifts" },
   { id: "rose", name: "Роза", value: 25, starPrice: 25, emoji: "🌹", collection: "Telegram Gifts" },
   { id: "cake", name: "Торт", value: 50, starPrice: 50, emoji: "🎂", collection: "Telegram Gifts" },
-  { id: "rocket", name: "Ракета", value: 100, starPrice: 100, emoji: "🚀", collection: "Telegram Gifts" },
-  { id: "diamond", name: "Алмаз", value: 1000, starPrice: 1000, emoji: "💎", collection: "Telegram Gifts" },
-  { id: "ring", name: "Кольцо", value: 2500, starPrice: 2500, emoji: "💍", collection: "Telegram Gifts" },
+  { id: "rocket", name: "Ракета", value: 50, starPrice: 50, emoji: "🚀", collection: "Telegram Gifts" },
+  { id: "diamond", name: "Алмаз", value: 100, starPrice: 100, emoji: "💎", collection: "Telegram Gifts" },
+  { id: "ring", name: "Кольцо", value: 100, starPrice: 100, emoji: "💍", collection: "Telegram Gifts" },
   { id: "eternal_rose", name: "Eternal Rose", value: 2250, starPrice: 2250, emoji: "🌹", collection: "NFT · Eternal Rose", models: ["Classic", "Midnight", "Ruby", "Golden", "Crystal"], backgrounds: ["Onyx", "Ruby Glow", "Golden Light", "Rose Garden", "Stardust"] },
   { id: "vice_cream", name: "Vice Cream", value: 350, starPrice: 350, emoji: "🍦", collection: "NFT · Vice Cream", models: ["Classic", "Neon", "Blue Mint", "Pink", "Golden"], backgrounds: ["Vice City", "Neon Grid", "Palm Sunset", "Blue Haze", "Candy"] }
 ];
