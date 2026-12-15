@@ -32,7 +32,7 @@
         <div class="upgrade-panel">
           <div class="slot"><label>ТВОЙ ПРЕДМЕТ</label><div id="selected-item" class="item-placeholder">Выбери предмет в инвентаре</div></div>
           <div class="upgrade-arrow">➜</div>
-          <div class="slot"><label>ЖЕЛАЕМЫЙ ПОДАРОК</label><div class="target-box"><span>🎁</span><input id="target-value" type="number" min="1" value="500"><small>цена цели</small></div></div>
+          <div class="slot"><label>ЖЕЛАЕМЫЙ ПОДАРОК</label><div class="target-box"><span>🎁</span><select id="target-gift"><option value="">Выбери подарок</option></select><small>подарок-цель</small></div></div>
           <div class="chance"><span>Шанс успеха</span><b id="chance">—</b><div class="meter"><i id="chance-meter"></i></div><button id="upgrade-btn" class="primary" disabled>Улучшить подарок</button></div>
         </div>
         <div class="section-head compact"><div><h3>Выбери подарок для апгрейда</h3></div><button class="subtle" onclick="showPage('inventory')">Весь инвентарь →</button></div>
@@ -44,7 +44,7 @@
       </section>
       <section id="page-mines" class="page">
         <div class="section-head"><div><div class="eyebrow">MINES</div><h2>Мины</h2><p>Выбери количество мин и открой безопасные клетки.</p></div></div>
-        <div class="game-panel"><div class="game-controls"><label>Ставка<input id="mines-bet" type="number" min="1" value="25"></label><label>Мин<input id="mine-count" type="number" min="1" max="24" value="3"></label><button class="primary" id="play-mines">Начать раунд</button></div><div id="mine-grid" class="mine-grid"></div><p id="mines-result" class="muted">Выбери клетки после начала раунда.</p></div>
+        <div class="game-panel"><div class="game-controls"><label>Ставка<input id="mines-bet" type="number" min="1" value="25"></label><label>Мин<input id="mine-count" type="number" min="1" max="24" value="3"></label><button class="primary" id="play-mines">Начать раунд</button><button class="primary" id="mines-cashout" disabled>Забрать выигрыш</button></div><div id="mine-grid" class="mine-grid"></div><p id="mines-result" class="muted">Выбери клетки после начала раунда.</p></div>
       </section>
       <section id="page-games" class="page"><div class="section-head"><div><div class="eyebrow">MINI GAMES</div><h2>Игры</h2><p>Дополнительные режимы появятся в следующих обновлениях.</p></div></div><div class="feature-grid"><div class="feature">🚀<b>Ракетка</b><small>Риск и множитель</small></div><div class="feature">🔺<b>Плинко</b><small>Путь к призу</small></div><div class="feature">🃏<b>Блэкджек</b><small>Карточный режим</small></div><div class="feature">🎯<b>Арена</b><small>Общий банк</small></div><div class="feature">🐮<b>Коровка</b><small>Мини-игра</small></div><div class="feature">⚔️<b>Кейс-батлы</b><small>Соревнования</small></div></div></section>
       <section id="page-inventory" class="page"><div class="section-head"><div><div class="eyebrow">INVENTORY</div><h2>Мои предметы</h2><p>Подарки, которые можно улучшать или использовать в игре.</p></div></div><div id="inventory-grid" class="items-grid"></div></section>
