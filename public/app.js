@@ -30,3 +30,6 @@ $("play-mines").onclick=async()=>{try{const result=await api("/api/mines/start",
 window.pickMine=async cell=>{if(!activeMines||minePicks.includes(cell))return;try{const result=await api("/api/mines/pick",{cell});data=result;if(result.hit){activeMines=false;minePicks=result.revealedMines||[];render();renderMineBoard(result.revealedMines||[]);$("mines-result").textContent="Мина! Ставка проиграна."}else{minePicks=data.mines.picks;render();renderMineBoard();$("mines-result").textContent="Безопасно! Множитель ×"+data.mines.multiplier.toFixed(2)} }catch(e){toast(e.message)}};
 $("mines-cashout").onclick=async()=>{try{const result=await api("/api/mines/cashout",{});data=result;activeMines=false;minePicks=[];render();renderMineBoard();$("mines-result").textContent="Выигрыш: "+fmt(result.payout)+" ◈ · ×"+result.multiplier.toFixed(2);toast("Выигрыш зачислен")}catch(e){toast(e.message)}};
 refresh();
+
+function acceptCookies(){try{localStorage.setItem("kor_cookie_ok","1")}catch(e){}const el=$("rub-cookie");if(el)el.remove()}
+try{if(localStorage.getItem("kor_cookie_ok")==="1")$("rub-cookie")?.remove()}catch(e){}
