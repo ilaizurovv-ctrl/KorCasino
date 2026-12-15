@@ -70,7 +70,7 @@ $("target-gift").addEventListener("change",()=>{const id=$("target-gift").value|
 $("upgrade-inventory-search").addEventListener("input",renderItems);
 $("upgrade-target-search").addEventListener("input",renderTargetCards);
 document.querySelectorAll(".upgrade-sort button").forEach(button=>button.addEventListener("click",()=>{upgradeSort=button.dataset.sort;document.querySelectorAll(".upgrade-sort button").forEach(x=>x.classList.toggle("selected",x===button));renderTargetCards()}));
-function closeUpgradeResult(){$("upgrade-result").hidden=true}
+function closeUpgradeResult(){$("upgrade-result").hidden=true;document.querySelector(".upgrade-stage")?.classList.remove("upgrade-win","upgrade-lose") }
 $("upgrade-result-close").onclick=closeUpgradeResult;$("upgrade-result-ok").onclick=closeUpgradeResult;
 let upgradeInFlight=false;
 $("upgrade-btn").onclick=async()=>{
@@ -86,13 +86,24 @@ $("upgrade-btn").onclick=async()=>{
   const sourceName=item.name,sourceEmoji=item.emoji,sourceValue=item.value;
   const shownChance=$("chance").textContent,shownMultiplier=$("upgrade-multiplier").textContent;
   upgradeInFlight=true;btn.disabled=true;btn.classList.add("is-rolling");btn.innerHTML='<span>Ищем результат…</span><b>✦</b>';$("upgrade-orb").classList.add("is-spinning");
+  const stage=document.querySelector(".upgrade-stage"),wheel=document.querySelector(".upgrade-wheel");
+  stage?.classList.remove("upgrade-win","upgrade-lose","upgrade-spinning");
+  wheel?.style.removeProperty("--spin-angle");
+  void stage?.offsetWidth;
+  stage?.classList.add("upgrade-spinning");
+  btn.querySelector("span").textContent="Крутим барабан…";
   try{
     const result=await api("/api/upgrade",{itemId:item.instanceId,targetGiftId:target.id});
+    await new Promise(resolve=>setTimeout(resolve,3200));
+    stage?.classList.remove("upgrade-spinning");
+    stage?.classList.add(result.won?"upgrade-win":"upgrade-lose");
     data=result;selectedId=null;selectedTargetId=null;
     $("selected-item").innerHTML='<span class="empty-icon">◇</span><b>Выбери предмет ниже</b><small>Предмет будет использован в ставке</small>';
     $("target-emoji").textContent="💎";$("target-name").textContent="Выбери цель";$("target-value").textContent="—";
     render();
+    $("upgrade-result").classList.remove("result-win","result-lose");
     $("upgrade-result").hidden=false;
+    $("upgrade-result").classList.add(result.won?"result-win":"result-lose");
     $("upgrade-result-icon").textContent=result.won?(result.prize?.emoji||target.emoji):"💔";
     $("upgrade-result-title").textContent=result.won?"Апгрейд успешен!":"Не повезло";
     $("upgrade-result-copy").textContent=result.won?"Ты получил "+(result.prize?.name||target.name):"Предмет «"+sourceName+"» не удалось улучшить. Попробуй ещё раз.";
