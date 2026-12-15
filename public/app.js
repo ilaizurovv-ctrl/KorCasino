@@ -102,6 +102,8 @@ $("upgrade-btn").onclick=async()=>{
     stage?.classList.remove("upgrade-spinning");
     stage?.classList.add(result.won?"upgrade-win":"upgrade-lose");
     data=result;selectedId=null;selectedTargetId=null;
+    const betPreview=$("upgrade-bet-preview");if(betPreview)betPreview.innerHTML='<span>＋</span><b>Выбрать подарок</b>';
+    const targetPreview=$("upgrade-target-preview");if(targetPreview)targetPreview.innerHTML='<span>＋</span><b>Выбрать подарок</b>';
     $("selected-item").innerHTML='<span class="empty-icon">◇</span><b>Выбери предмет ниже</b><small>Предмет будет использован в ставке</small>';
     $("target-emoji").textContent="💎";$("target-name").textContent="Выбери цель";$("target-value").textContent="—";
     render();
