@@ -109,7 +109,7 @@ $("upgrade-btn").onclick=async()=>{
   if(orbit){orbit.classList.remove("is-looping");orbit.style.animation="none";orbit.style.transition="none";orbit.style.transform="rotate(0deg)";}
   void stage?.offsetWidth;
   stage?.classList.add("upgrade-spinning");
-  if(orbit){orbit.style.animation="";orbit.classList.add("is-looping");}
+  if(orbit){orbit.classList.add("is-looping");orbit.style.animation="upgradeOrbitContinuous 1.15s linear infinite";}
   btn.querySelector("span").textContent="Крутим барабан…";
   try{
     const result=await api("/api/upgrade",{itemId:item.instanceId,targetGiftId:target.id});
@@ -118,7 +118,7 @@ $("upgrade-btn").onclick=async()=>{
       const matrix=getComputedStyle(orbit).transform;
       let currentAngle=0;
       if(matrix&&matrix!=="none"){
-        const values=matrix.match(/matrix\\(([^)]+)\\)/);
+        const values=matrix.match(/matrix\(([^)]+)\)/);
         if(values){const parts=values[1].split(",").map(Number);currentAngle=Math.atan2(parts[1],parts[0])*180/Math.PI;}
       }
       orbit.classList.remove("is-looping");
