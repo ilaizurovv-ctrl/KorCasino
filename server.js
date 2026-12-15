@@ -44,7 +44,6 @@ const cases = [
 ];
 const serverSeed = process.env.SERVER_SEED || crypto.randomBytes(32).toString("hex");
 const serverSeedHash = crypto.createHash("sha256").update(serverSeed).digest("hex");
-let nonce = 0;
 
 function newPlayer() {
   return {
@@ -53,7 +52,13 @@ function newPlayer() {
     history: [],
     dailyClaimedAt: null,
     mines: null,
-    clientSeed: "korcasino"
+    clientSeed: "korcasino",
+    nonce: 0,
+    totalWagered: 0,
+    totalWon: 0,
+    totalGames: 0,
+    ledger: [],
+    promoCodesUsed: []
   };
 }
 function getCookie(req, name) {
@@ -118,7 +123,15 @@ function shuffledMines(seed, clientSeed, roundNonce, count) {
 }
 function addHistory(state, type, details) {
   state.history.unshift({ id: crypto.randomUUID(), type, details, at: new Date().toISOString() });
-  state.history = state.history.slice(0, 30);
+  state.history = state.history.slice(0, 50);
+}
+function addLedger(state, type, amount, details = {}) {
+  state.ledger.unshift({ id: crypto.randomUUID(), type, amount, details, at: new Date().toISOString() });
+  state.ledger = state.ledger.slice(0, 100);
+}
+function nextNonce(state) {
+  state.nonce = (Number(state.nonce) || 0) + 1;
+  return state.nonce;
 }
 function publicState(state) {
   return {
@@ -126,7 +139,7 @@ function publicState(state) {
     inventory: state.inventory,
     gifts,
     cases: cases.map(c => ({ ...c, drops: c.drops.map(d => ({ ...giftById.get(d.giftId), chance: d.weight })) })),
-    recentRounds: state.history.slice(0, 10),
+    recentRounds: state.history.slice(0, 10),\n    ledger: (state.ledger || []).slice(0, 20),\n    stats: { totalWagered: state.totalWagered || 0, totalWon: state.totalWon || 0, totalGames: state.totalGames || 0, vipLevel: Math.floor((state.totalWagered || 0) / 1000) + 1 },
     serverSeedHash,
     clientSeed: state.clientSeed,
     mines: state.mines ? { bet: state.mines.bet, mineCount: state.mines.mineCount, picks: state.mines.picks, multiplier: currentMinesMultiplier(state.mines.mineCount, state.mines.picks.length), active: true } : null,
@@ -157,7 +170,7 @@ app.post("/api/bonus/daily", (req, res) => withPlayer(req, res, async p => {
   const now = Date.now();
   if (p.state.dailyClaimedAt && now - p.state.dailyClaimedAt < 86400000) return res.status(409).json({ error: "Ежедневный бонус уже получен" });
   p.state.dailyClaimedAt = now;
-  p.state.balance += 50;
+  p.state.balance += 50;\n  addLedger(p.state, "daily_bonus", 50);
   addHistory(p.state, "bonus", { reward: 50 });
   await savePlayer(p);
   res.json({ ok: true, reward: 50, ...publicState(p.state) });
@@ -169,11 +182,11 @@ app.post("/api/cases/open", (req, res) => withPlayer(req, res, async p => {
   if (!selected) return res.status(404).json({ error: "Кейс не найден" });
   const total = selected.price * count;
   if (p.state.balance < total) return res.status(400).json({ error: "Недостаточно баланса" });
-  p.state.balance -= total;
+  p.state.balance -= total;\n  p.state.totalWagered = (p.state.totalWagered || 0) + total;\n  p.state.totalGames = (p.state.totalGames || 0) + count;\n  addLedger(p.state, "case_open", -total, { caseId: selected.id, count });
   const wins = [];
   for (let i = 0; i < count; i++) {
-    const roundNonce = ++nonce;
-    const drop = pickWeighted(selected.drops, serverSeed, p.state.clientSeed, roundNonce);
+    const roundNonce = nextNonce(p.state);
+    const drop = pickWeighted(selected.drops, serverSeed, p.id + ":" + p.state.clientSeed, roundNonce);
     const gift = publicGift(drop.giftId);
     p.state.inventory.push(gift);
     wins.push(gift);
@@ -194,14 +207,46 @@ app.post("/api/upgrade", (req, res) => withPlayer(req, res, async p => {
   if (multiplier > 50) return res.status(400).json({ error: "Максимальный множитель — ×50" });
   const chance = Math.min(0.95, (source.value / target.value) * 0.96);
   const roundNonce = ++nonce;
-  const won = randomUnit(serverSeed, p.state.clientSeed, roundNonce) < chance;
-  p.state.inventory.splice(index, 1);
+  const won = randomUnit(serverSeed, p.id + ":" + p.state.clientSeed, roundNonce) < chance;
+  p.state.inventory.splice(index, 1);\n  p.state.totalWagered = (p.state.totalWagered || 0) + source.value;\n  p.state.totalGames = (p.state.totalGames || 0) + 1;
   let prize = null;
-  if (won) { prize = publicGift(target.id); p.state.inventory.push(prize); }
-  addHistory(p.state, "upgrade", { won, source: source.name, target: target.name, chance, multiplier, nonce: roundNonce });
+  if (won) { prize = publicGift(target.id); p.state.inventory.push(prize); p.state.totalWon = (p.state.totalWon || 0) + target.value; }
+  addHistory(p.state, "upgrade", { won, source: source.name, target: target.name, chance, multiplier, nonce: roundNonce });\n  addLedger(p.state, "upgrade", won ? target.value : 0, { source: source.name, target: target.name, stake: source.value });
   await savePlayer(p);
   res.json({ ok: true, won, chance, multiplier, prize, ...publicState(p.state) });
 }));
+
+app.post("/api/inventory/sell", (req, res) => withPlayer(req, res, async p => {
+  const index = p.state.inventory.findIndex(item => item.instanceId === req.body?.itemId);
+  if (index < 0) return res.status(404).json({ error: "Предмет не найден" });
+  const [item] = p.state.inventory.splice(index, 1);
+  const payout = Math.floor(item.value * 0.8);
+  p.state.balance += payout;
+  addHistory(p.state, "sell", { item: item.name, value: item.value, payout });
+  addLedger(p.state, "gift_sale", payout, { item: item.name, nominalValue: item.value });
+  await savePlayer(p);
+  res.json({ ok: true, sold: item, payout, ...publicState(p.state) });
+}));
+
+app.post("/api/promo/redeem", (req, res) => withPlayer(req, res, async p => {
+  const code = String(req.body?.code || "").trim().toUpperCase();
+  const promos = { KORSTART: 100, WELCOME100: 100, GIFT50: 50 };
+  if (!promos[code]) return res.status(404).json({ error: "Промокод не найден" });
+  if ((p.state.promoCodesUsed || []).includes(code)) return res.status(409).json({ error: "Этот промокод уже использован" });
+  p.state.promoCodesUsed = [...(p.state.promoCodesUsed || []), code];
+  p.state.balance += promos[code];
+  addHistory(p.state, "promo", { code, reward: promos[code] });
+  addLedger(p.state, "promo", promos[code], { code });
+  await savePlayer(p);
+  res.json({ ok: true, reward: promos[code], ...publicState(p.state) });
+}));
+
+app.get("/api/profile", (req, res) => withPlayer(req, res, async p => res.json({
+  ok: true, playerId: p.id, stats: publicState(p.state).stats,
+  ledger: (p.state.ledger || []).slice(0, 50),
+  history: p.state.history.slice(0, 50),
+  inventoryCount: p.state.inventory.length
+})));
 
 app.post("/api/mines/start", (req, res) => withPlayer(req, res, async p => {
   if (p.state.mines) return res.status(409).json({ error: "Сначала заверши текущий раунд" });
@@ -210,8 +255,8 @@ app.post("/api/mines/start", (req, res) => withPlayer(req, res, async p => {
   if (!Number.isInteger(bet) || bet < 1 || bet > p.state.balance) return res.status(400).json({ error: "Некорректная ставка" });
   if (!Number.isInteger(mineCount) || mineCount < 1 || mineCount > 24) return res.status(400).json({ error: "Выбери от 1 до 24 мин" });
   const roundNonce = ++nonce;
-  const mines = shuffledMines(serverSeed, p.state.clientSeed, roundNonce, mineCount);
-  p.state.balance -= bet;
+  const mines = shuffledMines(serverSeed, p.id + ":" + p.state.clientSeed, roundNonce, mineCount);
+  p.state.balance -= bet;\n  p.state.totalWagered = (p.state.totalWagered || 0) + bet;\n  p.state.totalGames = (p.state.totalGames || 0) + 1;\n  addLedger(p.state, "mines_bet", -bet, { mineCount });
   p.state.mines = { bet, mineCount, mines, picks: [], nonce: roundNonce };
   await savePlayer(p);
   res.json({ ok: true, ...publicState(p.state) });
@@ -236,7 +281,7 @@ app.post("/api/mines/cashout", (req, res) => withPlayer(req, res, async p => {
   if (!game || game.picks.length < 1) return res.status(409).json({ error: "Открой хотя бы одну безопасную клетку" });
   const multiplier = currentMinesMultiplier(game.mineCount, game.picks.length);
   const payout = Math.floor(game.bet * multiplier);
-  p.state.balance += payout;
+  p.state.balance += payout;\n  p.state.totalWon = (p.state.totalWon || 0) + payout;\n  addLedger(p.state, "mines_cashout", payout, { multiplier });
   p.state.mines = null;
   addHistory(p.state, "mines", { won: true, bet: game.bet, picks: game.picks.length, multiplier, payout });
   await savePlayer(p);
